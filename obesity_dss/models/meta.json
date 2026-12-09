@@ -1,0 +1,24 @@
+{
+  "labels": [
+    "Insufficient_Weight",
+    "Normal_Weight",
+    "Overweight_Level_I",
+    "Overweight_Level_II",
+    "Obesity_Type_I",
+    "Obesity_Type_II",
+    "Obesity_Type_III"
+  ],
+  "labels_vi": {
+    "Insufficient_Weight": "Thiếu cân",
+    "Normal_Weight": "Bình thường",
+    "Overweight_Level_I": "Thừa cân mức I",
+    "Overweight_Level_II": "Thừa cân mức II",
+    "Obesity_Type_I": "Béo phì loại I",
+    "Obesity_Type_II": "Béo phì loại II",
+    "Obesity_Type_III": "Béo phì loại III"
+  },
+  "best_full": "Random Forest",
+  "best_no_hw": "Random Forest",
+  "n_samples": 2087,
+  "note": "Bộ dữ liệu có phần lớn bản ghi tổng hợp (synthetic); kết quả chỉ mang tính tham khảo."
+}
