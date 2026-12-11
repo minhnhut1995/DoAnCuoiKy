@@ -242,17 +242,17 @@ def render_assessment(a):
         st.progress(ml["confidence"], text=f"Độ tin cậy của mô hình: {ml['confidence']*100:.0f}%")
         st.markdown(f"👉 **Chỉ dựa trên thói quen**: **{ml['habits_only_label_vi']}** ({ml['habits_only_confidence']*100:.0f}%)")
         with st.expander("📊 Xác suất các nhóm nguy cơ"):
-            chart_data = risk_chart_data(ml["proba"]).rename_axis("label").reset_index(name="probability")
+            chart_data = risk_chart_data(ml["proba"]).rename_axis("label").reset_index(name="Xác suất")
             chart = alt.Chart(chart_data).mark_bar().encode(
                 x=alt.X(
                     "label:N",
                     sort=chart_data["label"].tolist(),
                     axis=alt.Axis(labelAngle=0),
                 ),
-                y=alt.Y("probability:Q", title="Xác suất", axis=alt.Axis(format=".0%")),
+                y=alt.Y("Xác suất:Q", title="Xác suất", axis=alt.Axis(format=".0%")),
                 tooltip=[
                     "label:N",
-                    alt.Tooltip("probability:Q", title="Xác suất", format=".1%"),
+                    alt.Tooltip("Xác suất:Q", title="Xác suất", format=".1%"),
                 ],
             )
             st.altair_chart(chart, use_container_width=True)
