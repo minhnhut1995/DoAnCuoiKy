@@ -44,7 +44,7 @@ Kết quả của hệ thống chỉ mang tính tham khảo để hỗ trợ l�
 
 Chỉ tiêu đa lượng được tính theo phần trăm năng lượng: protein 15–30%, chất béo 20–35%, carbohydrate 45–60%. Các khoảng này nằm trong khoảng AMDR của IOM (2005) nhưng thu hẹp hơn để thực đơn thực tế hơn. Chất xơ tối thiểu là 30 g với nam và 25 g với nữ, cholesterol tối đa 300 mg. Các giả định này được ghi trong `dss/config.py` để nhóm điều chỉnh.
 
-**Tối ưu thực đơn.** `dss/optimizer.py` giải bài toán quy hoạch nguyên (ILP) bằng PuLP và bộ giải CBC. Biến quyết định gồm khối lượng từng món theo bước 5 g và biến nhị phân chọn món. Ràng buộc gồm năng lượng trong khoảng ±5% mục tiêu, đa lượng và chất xơ trong khoảng đã nêu, số món và số nhóm tối thiểu để đảm bảo đa dạng, giới hạn khối lượng từng món và từng nhóm, và loại trừ theo nhóm hoặc theo món do người dùng chọn. Hàm mục tiêu cân bằng giữa chi phí ước tính và độ lệch năng lượng, theo ba mức ưu tiên. Mỗi lần giải sau đó loại phương án đã tìm để sinh ra các phương án khác nhau.
+**Tối ưu thực đơn.** `dss/optimizer.py` giải bài toán quy hoạch nguyên (ILP) bằng PuLP và bộ giải CBC. Biến quyết định gồm khối lượng từng món theo bước 5 g và biến nhị phân chọn món. Ràng buộc gồm năng lượng trong khoảng ±5% mục tiêu, đa lượng và chất xơ trong khoảng đã nêu, số món và số nhóm tối thiểu để đảm bảo đa dạng, giới hạn khối lượng từng món và từng nhóm, và loại trừ theo nhóm hoặc theo món do người dùng chọn. Người dùng chọn ưu tiên cân bằng các đa lượng hoặc bám sát mục tiêu năng lượng; giá ước tính không còn là ràng buộc tối ưu. Mỗi lần giải sau đó loại phương án đã tìm để sinh ra các phương án khác nhau.
 
 Khi không có phương án khả thi, hệ thống bỏ lần lượt từng nhóm ràng buộc để xác định nhóm gây xung đột, và báo cáo cho người dùng.
 
@@ -91,7 +91,7 @@ Nếu chưa huấn luyện mô hình, ứng dụng vẫn chạy: chức năng 1 
 
 ## 6. Hướng dẫn sử dụng nhanh
 
-Ở mục 1, nhập thông tin cá nhân và thói quen, bấm Đánh giá. Kết quả dự đoán và BMI hiển thị ở đầu trang. Ở mục 2, nhập cân nặng để tính mục tiêu và chọn mục tiêu. Ở mục 3, đặt ràng buộc, chọn ưu tiên và bấm Tối ưu thực đơn, sau đó so sánh các phương án, phê duyệt một phương án và thêm vào lịch trình. Ở mục 4, xem lịch trình các ngày và chi tiết từng ngày. Mục 5 tra cứu giá trị dinh dưỡng.
+Khi khảo sát, khai báo tình trạng mang thai hoặc bệnh lý cần chế độ ăn riêng để hệ thống không đưa ra mục tiêu/thực đơn ngoài phạm vi hỗ trợ. Ở mục 1, kết quả dự đoán và BMI hiển thị cùng mục tiêu dinh dưỡng. Ở mục 2, đặt ràng buộc, chọn ưu tiên và bấm Tối ưu thực đơn, sau đó so sánh các phương án, phê duyệt một phương án và thêm vào lịch trình. Ở mục 3, xem lịch trình theo ngày và chi tiết từng ngày, đồng thời tra cứu danh mục dinh dưỡng.
 
 ## 7. Responsible DSS
 

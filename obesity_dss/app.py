@@ -7,13 +7,13 @@ import streamlit as st
 try:
     from dss import config as C
     from dss.food_data import load_catalog_and_materials
-    from dss.nutrition import bmi, bmi_category, build_targets
+    from dss.nutrition import bmi, bmi_category, build_targets, check_eligibility
     from dss.classifier import load_bundle, predict, risk_factors
     from dss.optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
 except ImportError:
     import config as C
     from food_data import load_catalog_and_materials
-    from nutrition import bmi, bmi_category, build_targets
+    from nutrition import bmi, bmi_category, build_targets, check_eligibility
     from classifier import load_bundle, predict, risk_factors
     from optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
 
@@ -102,6 +102,12 @@ def process_profile_submission(p_dict):
         return
     st.session_state["profile"] = p_dict
     pr = p_dict
+    eligible, eligibility_message = check_eligibility(
+        int(pr.get("Age", 32)),
+        pregnant=bool(pr.get("pregnant", False)),
+        condition=bool(pr.get("condition", False)),
+    )
+    st.session_state["eligibility"] = (eligible, eligibility_message)
     
     ml_user = {
         "Age": pr.get("Age", 32),
@@ -138,8 +144,11 @@ def process_profile_submission(p_dict):
         "risks": risk_factors(ml_user),
     }
     
-    t = build_targets(pr.get("Gender", "Nam"), pr.get("Age", 32), h_cm, w_kg, pr.get("activity", "Vận động nhẹ (tập 1-3 ngày/tuần)"), st.session_state["goal"])
-    st.session_state["targets"] = t
+    if eligible:
+        t = build_targets(pr.get("Gender", "Nam"), pr.get("Age", 32), h_cm, w_kg, pr.get("activity", "Vận động nhẹ (tập 1-3 ngày/tuần)"), st.session_state["goal"])
+        st.session_state["targets"] = t
+    else:
+        st.session_state["targets"] = None
 
 def day_totals(items):
     keys = ["kcal", "protein", "fat", "carb", "fiber", "chol"]
@@ -212,6 +221,8 @@ if st.session_state["profile"] is None:
                 waist = st.number_input("Vòng eo (cm)", 50.0, 150.0, float(p["waist"]), 0.5)
                 hip = st.number_input("Vòng mông (cm)", 60.0, 160.0, float(p["hip"]), 0.5)
                 activity = st.selectbox("Mức độ vận động", list(C.ACTIVITY_LEVELS.keys()), index=1)
+                pregnant = st.checkbox("Đang mang thai", disabled=gender != "Nữ")
+                condition = st.checkbox("Có bệnh lý cần chế độ ăn riêng")
             with c2:
                 st.subheader("2. Thói quen sinh hoạt")
                 fcvc_lbl = st.radio("Tần suất ăn rau xanh", list(FCVC_OPTS.keys()), index=1, horizontal=True)
@@ -232,6 +243,7 @@ if st.session_state["profile"] is None:
         if submitted:
             new_profile = {
                 "Age": age, "Gender": gender, "Height_cm": height, "Weight": weight, "waist": waist, "hip": hip,
+                "pregnant": bool(pregnant and gender == "Nữ"), "condition": condition,
                 "activity": activity, "FCVC": FCVC_OPTS[fcvc_lbl], "NCP": ncp, "CH2O": CH2O_OPTS[ch2o_lbl],
                 "FAF": FAF_OPTS[faf_lbl], "TUE": TUE_OPTS[tue_lbl], "FAVC": yn(favc), "CAEC": CAEC_OPTS[caec_lbl],
                 "CALC": CAEC_OPTS[calc_lbl], "SMOKE": yn(smoke), "SCC": yn(scc), "MTRANS": MTRANS_OPTS[mtrans_lbl],
@@ -262,14 +274,26 @@ if st.session_state["profile"] is None:
 
 else:
     st.sidebar.title("🥗 Menu Chức Năng")
-    page = st.sidebar.radio(
-        "Lựa chọn chức năng:",
-        [
-            "1. Nhu cầu dinh dưỡng & mục tiêu",
-            "2. Tối ưu thực đơn theo ngày",
-            "3. Lịch trình dinh dưỡng theo tuần"
-        ]
+    eligible, eligibility_message = st.session_state.get(
+        "eligibility",
+        check_eligibility(
+            int(st.session_state["profile"].get("Age", 32)),
+            pregnant=bool(st.session_state["profile"].get("pregnant", False)),
+            condition=bool(st.session_state["profile"].get("condition", False)),
+        ),
     )
+    if eligible:
+        page = st.sidebar.radio(
+            "Lựa chọn chức năng:",
+            [
+                "1. Nhu cầu dinh dưỡng & mục tiêu",
+                "2. Tối ưu thực đơn theo ngày",
+                "3. Lịch trình dinh dưỡng theo tuần"
+            ]
+        )
+    else:
+        page = "ngoài phạm vi"
+        st.sidebar.warning(eligibility_message)
 
     pr = st.session_state["profile"]
     st.sidebar.markdown("---")
@@ -324,7 +348,13 @@ else:
         st.sidebar.markdown(f"- {name} – {mssv}")
 
     # CHỨC NĂNG 1
-    if page.startswith("1."):
+    if not eligible:
+        st.warning(f"⚠️ {eligibility_message} Ứng dụng không cung cấp mục tiêu hoặc thực đơn dinh dưỡng cho hồ sơ này.")
+        assessment = st.session_state.get("assessment")
+        if assessment is not None:
+            render_assessment(assessment)
+
+    elif page.startswith("1."):
         st.markdown("## 🎯 Nhu Cầu Dinh Dưỡng & Mục Tiêu")
         a = st.session_state.get("assessment")
         if a is not None:
@@ -494,7 +524,8 @@ else:
                             tot_cal, tot_prot, tot_fat, tot_carb, tot_fib, tot_chol = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
                             ing_breakdown = []
                             main_ing_g = -1.0
-                            main_grp = "Ngũ cốc & khoai củ"
+                            main_source_group = "Khác"
+                            main_category = "Khác"
 
                             for ing in sel_ingredients:
                                 ing_g = float(ing_amounts.get(ing, 0.0))
@@ -517,7 +548,8 @@ else:
 
                                     if ing_g > main_ing_g:
                                         main_ing_g = ing_g
-                                        main_grp = minfo.get("category", minfo.get("source_group", main_grp))
+                                        main_source_group = minfo.get("source_group", "Khác")
+                                        main_category = minfo.get("category", main_source_group)
 
                                     ing_breakdown.append({
                                         "ten_nguyen_lieu": ing,
@@ -531,8 +563,8 @@ else:
                             scale_100g = 100.0 / float(new_portion_g) if new_portion_g > 0 else 1.0
                             new_dish_info = {
                                 "food_name": new_dish_name.strip(),
-                                "source_group": main_grp,
-                                "category": main_grp,
+                                "source_group": main_source_group,
+                                "category": main_category,
                                 "khoi_luong_1_phan": float(new_portion_g),
                                 "calories": round(tot_cal * scale_100g, 1),
                                 "protein": round(tot_prot * scale_100g, 1),
@@ -540,11 +572,7 @@ else:
                                 "carbohydrates": round(tot_carb * scale_100g, 1),
                                 "fiber": round(tot_fib * scale_100g, 1),
                                 "cholesterol": round(tot_chol * scale_100g, 1),
-                            }
-                            
-                            new_recipe_info = {
-                                "khoi_luong_1_phan": float(new_portion_g),
-                                "ingredients": ing_breakdown
+                                "ingredients": ing_breakdown,
                             }
 
                             st.session_state["custom_dishes"][new_dish_name.strip()] = new_dish_info

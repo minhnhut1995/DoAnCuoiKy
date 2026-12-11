@@ -31,8 +31,8 @@ GROUP_MAX_G = {
 }
 
 PRESETS = {
-    "Cân bằng dinh dưỡng": 1.0,
-    "Sát mục tiêu calories": 1.0,
+    "Cân bằng dinh dưỡng": {"energy": 1.0, "macros": 0.5},
+    "Sát mục tiêu calories": {"energy": 1.0, "macros": 0.05},
 }
 
 BLOCKS = ["energy", "macro", "fiber", "cholesterol", "diversity"]
@@ -109,6 +109,7 @@ def _solve(df, t, min_items, min_groups, weights=1.0, skip=(), no_goods=(), time
         prob += E >= t["kcal"] * (1 - tol)
         prob += E <= t["kcal"] * (1 + tol)
 
+    macro_penalty = 0
     if "macro" not in skip:
         P = pulp.lpSum(prot[i] * x[i] for i in range(n))
         F = pulp.lpSum(fat[i] * x[i] for i in range(n))
@@ -119,6 +120,19 @@ def _solve(df, t, min_items, min_groups, weights=1.0, skip=(), no_goods=(), time
         prob += F <= t["fat_max"]
         prob += Cb >= t["carb_min"]
         prob += Cb <= t["carb_max"]
+        p_mid = (t["protein_min"] + t["protein_max"]) / 2
+        f_mid = (t["fat_min"] + t["fat_max"]) / 2
+        c_mid = (t["carb_min"] + t["carb_max"]) / 2
+        p_dev = pulp.LpVariable("protein_deviation", 0, None, pulp.LpContinuous)
+        f_dev = pulp.LpVariable("fat_deviation", 0, None, pulp.LpContinuous)
+        c_dev = pulp.LpVariable("carb_deviation", 0, None, pulp.LpContinuous)
+        prob += P - p_mid <= p_dev
+        prob += p_mid - P <= p_dev
+        prob += F - f_mid <= f_dev
+        prob += f_mid - F <= f_dev
+        prob += Cb - c_mid <= c_dev
+        prob += c_mid - Cb <= c_dev
+        macro_penalty = 4 * (p_dev + c_dev) + 9 * f_dev
 
     if "fiber" not in skip:
         prob += pulp.lpSum(fib[i] * x[i] for i in range(n)) >= t["fiber_min"]
@@ -150,7 +164,13 @@ def _solve(df, t, min_items, min_groups, weights=1.0, skip=(), no_goods=(), time
         prob += (pulp.lpSum(y[i] for i in S)
                  - pulp.lpSum(y[i] for i in range(n) if i not in Sset)) <= len(S) - 1
 
-    prob += (dp + dm)
+    if isinstance(weights, dict):
+        energy_weight = weights.get("energy", 1.0)
+        macro_weight = weights.get("macros", 0.0)
+    else:
+        energy_weight = float(weights)
+        macro_weight = 0.0
+    prob += energy_weight * (dp + dm) + macro_weight * macro_penalty
 
     prob.solve(pulp.PULP_CBC_CMD(msg=False, timeLimit=time_limit))
     if pulp.LpStatus[prob.status] != "Optimal":

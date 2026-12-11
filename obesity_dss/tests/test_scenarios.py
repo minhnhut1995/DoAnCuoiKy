@@ -8,9 +8,9 @@ import os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from dss.food_data import load_catalog
+from dss.food_data import load_catalog, load_catalog_and_materials
 from dss.nutrition import build_targets, check_eligibility
-from dss.optimizer import solve_menus
+from dss.optimizer import filter_foods, solve_menus
 
 SEAFOOD = "Thủy sản và sản phẩm chế biến"
 CATALOG = load_catalog()
@@ -22,22 +22,21 @@ def targets(goal):
                          PROFILE["activity"], goal)
 
 
-def case_1_budget_whatif():
-    """Giảm ngân sách 120k -> 80k: kịch bản 120k phải khả thi, 80k phải báo thiếu ngân sách."""
+def case_1_menu_matches_energy_target():
+    """Thực đơn khả thi phải nằm trong khoảng năng lượng cho phép."""
     t = targets("Giảm cân")
-    a = solve_menus(CATALOG, t, budget=120000, n_alternatives=1)
-    b = solve_menus(CATALOG, t, budget=80000, n_alternatives=1)
-    assert a["feasible"], "120k phải khả thi"
-    assert not b["feasible"], "80k phải vô nghiệm"
-    assert b["diagnosis"]["min_budget"] > 80000, "phải gợi ý ngân sách tối thiểu lớn hơn 80k"
-    return f"120k: khả thi | 80k: không khả thi, cần tối thiểu {b['diagnosis']['min_budget']:,} VNĐ"
+    result = solve_menus(CATALOG, t, n_alternatives=1)
+    assert result["feasible"], "phải tìm được thực đơn khả thi"
+    kcal = result["alternatives"][0]["totals"]["kcal"]
+    assert t["kcal"] * 0.95 <= kcal <= t["kcal"] * 1.05
+    return f"Mục tiêu {t['kcal']} kcal | thực đơn {kcal} kcal"
 
 
 def case_2_exclude_seafood():
     """Không ăn hải sản: không món nào thuộc nhóm thủy sản trong thực đơn."""
     t = targets("Duy trì cân nặng")
-    r = solve_menus(CATALOG, t, budget=120000, excluded_groups=[SEAFOOD], n_alternatives=1)
-    assert r["feasible"], "phải khả thi với 120k"
+    r = solve_menus(CATALOG, t, excluded_groups=[SEAFOOD], n_alternatives=1)
+    assert r["feasible"], "phải tìm được thực đơn khả thi khi loại hải sản"
     foods = {it["food"] for it in r["alternatives"][0]["items"]}
     seafood_foods = set(CATALOG.loc[CATALOG["source_group"] == SEAFOOD, "food_name"])
     assert not (foods & seafood_foods), "thực đơn chứa thủy sản dù đã loại trừ"
@@ -48,8 +47,8 @@ def case_3_goal_changes_menu():
     """Đổi mục tiêu giảm cân -> tăng cân: mục tiêu kcal và tổng calories của thực đơn phải thay đổi."""
     lose, gain = targets("Giảm cân"), targets("Tăng cân")
     assert gain["kcal"] > lose["kcal"], "tăng cân phải có mục tiêu kcal cao hơn"
-    r_lose = solve_menus(CATALOG, lose, budget=120000, n_alternatives=1)
-    r_gain = solve_menus(CATALOG, gain, budget=120000, n_alternatives=1)
+    r_lose = solve_menus(CATALOG, lose, n_alternatives=1)
+    r_gain = solve_menus(CATALOG, gain, n_alternatives=1)
     if r_lose["feasible"] and r_gain["feasible"]:
         assert r_gain["alternatives"][0]["totals"]["kcal"] > r_lose["alternatives"][0]["totals"]["kcal"]
     return f"Giảm: {lose['kcal']} kcal | Tăng: {gain['kcal']} kcal"
@@ -66,7 +65,7 @@ def case_4_eligibility():
 def case_5_fiber_and_cholesterol_respected():
     """Mọi thực đơn khả thi phải thỏa chất xơ tối thiểu và cholesterol tối đa."""
     t = targets("Giảm cân")
-    r = solve_menus(CATALOG, t, budget=120000, n_alternatives=3)
+    r = solve_menus(CATALOG, t, n_alternatives=3)
     if r["feasible"]:
         for alt in r["alternatives"]:
             assert alt["totals"]["fiber"] >= t["fiber_min"] - 0.5
@@ -74,8 +73,22 @@ def case_5_fiber_and_cholesterol_respected():
     return f"{len(r['alternatives'])} phương án đều đạt chất xơ/cholesterol"
 
 
-CASES = [case_1_budget_whatif, case_2_exclude_seafood, case_3_goal_changes_menu,
-         case_4_eligibility, case_5_fiber_and_cholesterol_respected]
+def case_6_recipe_group_exclusion():
+    """Loại nhóm thực phẩm cũng phải loại các món nấu từ nhóm đó."""
+    catalog, _, _, dishes = load_catalog_and_materials()
+    assert not dishes.empty, "phải nạp được danh mục món ăn"
+    seafood_dishes = catalog[
+        catalog["food_name"].isin(dishes["ten_mon_an"])
+        & (catalog["source_group"] == SEAFOOD)
+    ]
+    assert not seafood_dishes.empty, "nhóm nguyên liệu chính phải được giữ cho món ăn"
+    filtered = filter_foods(catalog, excluded_groups=[SEAFOOD])
+    assert not (filtered["source_group"] == SEAFOOD).any()
+    return "Loại trừ nhóm áp dụng cho cả nguyên liệu và món ăn"
+
+
+CASES = [case_1_menu_matches_energy_target, case_2_exclude_seafood, case_3_goal_changes_menu,
+         case_4_eligibility, case_5_fiber_and_cholesterol_respected, case_6_recipe_group_exclusion]
 
 
 def test_all():

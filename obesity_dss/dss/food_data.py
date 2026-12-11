@@ -106,8 +106,10 @@ def load_recipes(raw_materials=None):
                     "khoi_luong_1_phan": kl,
                     "ingredients": ing_list
                 }
-        except Exception:
-            pass
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(
+                f"Không thể đọc công thức từ {path_mon_an} và {path_cong_thuc}: {exc}"
+            ) from exc
             
     return recipes_dict, df_mon
 
@@ -139,7 +141,8 @@ def load_catalog_and_materials(data_dir: str = None):
                 
                 cal, prot, fat, carb, fib, chol = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
                 main_ing_g = -1.0
-                grp = "Ngũ cốc & khoai củ"
+                source_group = "Khác"
+                category = "Khác"
                 
                 if not recipe_items.empty:
                     for _, r_item in recipe_items.iterrows():
@@ -156,13 +159,14 @@ def load_catalog_and_materials(data_dir: str = None):
                             chol += m_info.get("cholesterol", 0.0) * ratio
                             if ing_g > main_ing_g:
                                 main_ing_g = ing_g
-                                grp = m_info.get("category", m_info.get("source_group", grp))
+                                source_group = m_info.get("source_group", "Khác")
+                                category = m_info.get("category", source_group)
                 
                 scale_100g = 100.0 / kl_1_phan if kl_1_phan > 0 else 1.0
                 dishes.append({
                     "food_name": ten_mon,
-                    "source_group": grp,
-                    "category": grp,
+                    "source_group": source_group,
+                    "category": category,
                     "khoi_luong_1_phan": kl_1_phan,
                     "calories": round(cal * scale_100g, 1),
                     "protein": round(prot * scale_100g, 1),
@@ -175,7 +179,9 @@ def load_catalog_and_materials(data_dir: str = None):
             catalog_dishes = pd.DataFrame(dishes)
             combined_catalog = pd.concat([catalog_dishes, raw_materials], ignore_index=True).drop_duplicates(subset=["food_name"])
             return combined_catalog.reset_index(drop=True), raw_materials, recipes_dict, df_mon
-        except Exception:
-            pass
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(
+                f"Không thể tạo danh mục món ăn từ {path_mon_an} và {path_cong_thuc}: {exc}"
+            ) from exc
             
     return raw_materials, raw_materials, recipes_dict, df_mon
