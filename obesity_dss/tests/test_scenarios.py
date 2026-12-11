@@ -313,6 +313,63 @@ def case_19_short_ui_duration_is_automatically_extended():
     return "Giao diện tự điều chỉnh số tuần và cập nhật calories/đa lượng"
 
 
+def case_20_weekly_schedule_adds_database_dishes_and_shows_tracking_controls():
+    """Lịch tuần chọn ngày, thêm món từ MonAn/Favorite và cung cấp tick biểu đồ."""
+    from datetime import date
+    from streamlit.testing.v1 import AppTest
+
+    profile = {
+        "Age": 32,
+        "Gender": "Nam",
+        "Height_cm": 168.0,
+        "Weight": 76.5,
+        "waist": 88.0,
+        "hip": 100.0,
+        "activity": PROFILE["activity"],
+    }
+    at = AppTest.from_file(os.path.join(ROOT, "app.py"))
+    at.session_state["profile"] = profile
+    at.session_state["target_weight"] = 76.5
+    at.session_state["target_weight_input"] = 76.5
+    at.session_state["target_start_date"] = date.today()
+    at.session_state["target_duration_weeks"] = 2
+    at.run()
+    at.radio[0].set_value("3. Lịch trình dinh dưỡng theo tuần")
+    at.run()
+
+    assert not at.exception
+    assert at.selectbox[0].label == "Chọn tuần theo dõi"
+    assert at.selectbox[1].label == "Món ăn (MonAn và Favorite)"
+    assert all(
+        any(name in button.label for button in at.button)
+        for name in ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"]
+    )
+    assert "Cholesterol (mg)" in [checkbox.label for checkbox in at.checkbox]
+
+    selected_dish = at.selectbox[1].value
+    combined_catalog, _, _, _ = load_catalog_and_materials()
+    expected_portion = float(
+        combined_catalog.loc[
+            combined_catalog["food_name"] == selected_dish, "khoi_luong_1_phan"
+        ].iloc[0]
+    )
+    portion_input = next(
+        number_input
+        for number_input in at.number_input
+        if number_input.label == "Khối lượng phần ăn (g)"
+    )
+    assert portion_input.value == expected_portion
+    add_button = next(button for button in at.button if button.label == "Thêm món")
+    add_button.click()
+    at.run()
+
+    day_key = date.today().isoformat()
+    added_items = at.session_state["schedule"][day_key]
+    assert added_items[0]["food"] == selected_dish
+    assert added_items[0]["grams"] == expected_portion
+    return "Lịch tuần thêm món đúng khẩu phần và có lựa chọn chỉ số theo dõi"
+
+
 def case_12_custom_recipe_is_saved_to_csv_database():
     """Món mới vào Favorite với ID riêng và công thức dùng đúng ID đó."""
     from dss import config
@@ -570,7 +627,8 @@ CASES = [case_1_menu_matches_energy_target, case_2_exclude_seafood, case_3_goal_
          case_16_food_materials_and_dishes_are_classified,
          case_17_food_catalog_excludes_unused_metadata,
          case_18_duration_controls_safe_daily_calories,
-         case_19_short_ui_duration_is_automatically_extended]
+         case_19_short_ui_duration_is_automatically_extended,
+         case_20_weekly_schedule_adds_database_dishes_and_shows_tracking_controls]
 
 
 def test_all():

@@ -61,6 +61,15 @@ MEMBERS = [
 ]
 
 WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+WEEKDAY_NAMES = [
+    "Thứ Hai",
+    "Thứ Ba",
+    "Thứ Tư",
+    "Thứ Năm",
+    "Thứ Sáu",
+    "Thứ Bảy",
+    "Chủ Nhật",
+]
 
 ### ---------------------------------------------------------\n### TẢI DỮ LIỆU CSDL (MonAn + Favorite + ChiTietCongThuc + food_materials)\n### ---------------------------------------------------------\
 @st.cache_data
@@ -1100,54 +1109,70 @@ else:
     elif page.startswith("3."):
         t = st.session_state.get("targets") or build_targets(pr.get("Gender", "Nam"), pr.get("Age", 32), pr.get("Height_cm", 168.0), pr.get("Weight", 76.5), pr.get("activity", "Vận động nhẹ (tập 1-3 ngày/tuần)"), st.session_state["goal"])
         st.markdown("## 📅 Lịch Trình Dinh Dưỡng Theo Tuần")
-        st.info("Theo dõi nhật ký nạp calo và vi/đa lượng so với mục tiêu ban đầu.")
+        st.info("Theo dõi món ăn và dinh dưỡng theo từng ngày trong lộ trình đã thiết lập.")
 
-        selected_day = st.date_input("Chọn ngày:", value=date.today(), key="schedule_selected_date")
+        plan_start = st.session_state["target_start_date"]
+        if isinstance(plan_start, str):
+            plan_start = date.fromisoformat(plan_start)
+        plan_end = plan_start + timedelta(
+            weeks=max(1, int(st.session_state["target_duration_weeks"]))
+        ) - timedelta(days=1)
+        first_week_monday = plan_start - timedelta(days=plan_start.weekday())
+        last_week_monday = plan_end - timedelta(days=plan_end.weekday())
+        week_starts = [
+            first_week_monday + timedelta(weeks=index)
+            for index in range((last_week_monday - first_week_monday).days // 7 + 1)
+        ]
+        if st.session_state.get("schedule_selected_week", 0) >= len(week_starts):
+            st.session_state["schedule_selected_week"] = 0
+        week_labels = [
+            f"Tuần {index + 1} ({week_start.strftime('%d/%m')} – "
+            f"{min(week_start + timedelta(days=6), plan_end).strftime('%d/%m/%Y')})"
+            for index, week_start in enumerate(week_starts)
+        ]
+        selected_week_index = st.selectbox(
+            "Chọn tuần theo dõi",
+            options=range(len(week_starts)),
+            format_func=lambda index: week_labels[index],
+            key="schedule_selected_week",
+        )
+        selected_week_start = week_starts[selected_week_index]
+        selected_week_end = selected_week_start + timedelta(days=6)
+
+        day_options = [
+            selected_week_start + timedelta(days=offset) for offset in range(7)
+        ]
+        saved_day = st.session_state.get("schedule_selected_date")
+        if isinstance(saved_day, str):
+            saved_day = date.fromisoformat(saved_day)
+        if saved_day not in day_options or not plan_start <= saved_day <= plan_end:
+            saved_day = next(
+                (day for day in day_options if plan_start <= day <= plan_end),
+                plan_start,
+            )
+            st.session_state["schedule_selected_date"] = saved_day
+        st.markdown("#### Các ngày trong tuần")
+        day_columns = st.columns(7)
+        for index, (day, column) in enumerate(zip(day_options, day_columns)):
+            in_plan = plan_start <= day <= plan_end
+            with column:
+                if st.button(
+                    f"{WEEKDAY_NAMES[index]}\n{day.strftime('%d/%m')}",
+                    key=f"schedule_day_{day.isoformat()}",
+                    type="primary" if day == saved_day else "secondary",
+                    disabled=not in_plan,
+                    use_container_width=True,
+                ):
+                    st.session_state["schedule_selected_date"] = day
+                    st.rerun()
+
+        selected_day = st.session_state["schedule_selected_date"]
         schedule_key = selected_day.isoformat()
         day_title = selected_day.strftime("%d/%m/%Y")
         day_schedule = st.session_state["schedule"].get(schedule_key, [])
-
-        col_add, col_plan = st.columns(2)
-        with col_add:
-            st.subheader(f"➕ Thêm món vào {day_title}")
-            food_list = sorted(catalog["food_name"].tolist()) if not catalog.empty else []
-            sel_food = st.selectbox("Chọn món ăn/nguyên liệu", food_list)
-            sel_grams = st.number_input("Khối lượng (gam)", 10.0, 1000.0, 100.0, 10.0)
-
-            if st.button("➕ Thêm vào thực đơn ngày"):
-                if not catalog.empty and sel_food:
-                    row = catalog[catalog["food_name"] == sel_food].iloc[0]
-                    item_data = manual_item(row, sel_grams)
-                    add_items(schedule_key, [item_data])
-                    st.success(f"Đã thêm {sel_food} ({sel_grams}g) vào {day_title}")
-                    st.rerun()
-
-        with col_plan:
-            st.subheader("📋 Nạp thực đơn đã tối ưu")
-            plan = st.session_state.get("approved_plan")
-            if plan:
-                st.write(f"Thực đơn hiện tại: **{plan['preset']}** ({plan['totals']['kcal']} kcal)")
-                if st.button(f"📥 Áp dụng toàn bộ thực đơn vào {day_title}"):
-                    plan_items = [
-                        {
-                            "food": it["food"],
-                            "grams": it["grams"],
-                            "kcal": it["kcal"],
-                            "protein": it["protein"],
-                            "fat": it["fat"],
-                            "carb": it["carb"],
-                            "fiber": it["fiber"],
-                            "chol": it["chol"]
-                        } for it in plan["items"]
-                    ]
-                    add_items(schedule_key, plan_items)
-                    st.success(f"Đã áp dụng thực đơn vào {day_title}")
-                    st.rerun()
-            else:
-                st.caption("Chưa có thực đơn được duyệt từ Chức năng 2.")
-
+        day_kind = "Món đã ăn" if selected_day <= date.today() else "Kế hoạch ăn uống"
         st.markdown("---")
-        st.subheader(f"📊 Chi tiết thực đơn {day_title}")
+        st.subheader(f"{day_kind}: {WEEKDAY_NAMES[selected_day.weekday()]}, {day_title}")
         totals = day_totals(day_schedule)
 
         m1, m2, m3, m4, m5 = st.columns(5)
@@ -1159,8 +1184,128 @@ else:
 
         if day_schedule:
             st.dataframe(pd.DataFrame(day_schedule), hide_index=True, use_container_width=True)
-            if st.button(f"🗑️ Xóa thực đơn {day_title}"):
-                st.session_state["schedule"][schedule_key] = []
-                st.rerun()
         else:
-            st.write(f"Chưa có món ăn nào trong lịch trình ngày {day_title}.")
+            st.write(f"Chưa có món ăn nào cho ngày {day_title}.")
+
+        st.markdown("#### ➕ Thêm món")
+        dish_names = (
+            sorted(df_mon["ten_mon_an"].dropna().astype(str).unique().tolist())
+            if not df_mon.empty and "ten_mon_an" in df_mon.columns
+            else []
+        )
+        dish_catalog = (
+            catalog[catalog["food_name"].isin(dish_names)]
+            .drop_duplicates(subset=["food_name"])
+            .set_index("food_name", drop=False)
+            if dish_names and not catalog.empty
+            else pd.DataFrame()
+        )
+        if dish_names and not dish_catalog.empty:
+            add_col, portion_col, button_col = st.columns([3, 2, 1])
+            with add_col:
+                selected_dish = st.selectbox(
+                    "Món ăn (MonAn và Favorite)",
+                    options=[name for name in dish_names if name in dish_catalog.index],
+                    key=f"schedule_food_{schedule_key}",
+                )
+            selected_row = dish_catalog.loc[selected_dish]
+            if isinstance(selected_row, pd.DataFrame):
+                selected_row = selected_row.iloc[0]
+            default_portion = float(
+                selected_row.get("khoi_luong_1_phan", 100.0)
+            )
+            default_portion = max(1.0, default_portion)
+            with portion_col:
+                portion_grams = st.number_input(
+                    "Khối lượng phần ăn (g)",
+                    min_value=1.0,
+                    value=default_portion,
+                    step=10.0,
+                    key=f"schedule_portion_{schedule_key}_{selected_dish}",
+                )
+            with button_col:
+                st.write("")
+                st.write("")
+                if st.button(
+                    "Thêm món",
+                    key=f"schedule_add_{schedule_key}",
+                    type="primary",
+                    use_container_width=True,
+                ):
+                    row = dish_catalog.loc[selected_dish]
+                    if isinstance(row, pd.DataFrame):
+                        row = row.iloc[0]
+                    add_items(
+                        schedule_key,
+                        [manual_item(row, portion_grams)],
+                    )
+                    st.rerun()
+        else:
+            st.warning("Không tìm thấy món ăn trong MonAn.csv hoặc Favorite.csv.")
+
+        if day_schedule and st.button(
+            f"🗑️ Xóa toàn bộ món ngày {day_title}",
+            key=f"schedule_clear_{schedule_key}",
+        ):
+            st.session_state["schedule"][schedule_key] = []
+            st.rerun()
+
+        st.markdown("---")
+        st.subheader("📈 Tiến độ dinh dưỡng trong toàn bộ lộ trình")
+        chart_metrics = {
+            "Calories (kcal)": "kcal",
+            "Protein (g)": "protein",
+            "Chất béo (g)": "fat",
+            "Carbohydrate (g)": "carb",
+            "Chất xơ (g)": "fiber",
+            "Cholesterol (mg)": "chol",
+        }
+        st.caption("Chọn thành phần muốn theo dõi:")
+        metric_columns = st.columns(3)
+        selected_metrics = []
+        for index, metric in enumerate(chart_metrics):
+            with metric_columns[index % len(metric_columns)]:
+                if st.checkbox(
+                    metric,
+                    value=metric == "Calories (kcal)",
+                    key=f"schedule_chart_metric_{chart_metrics[metric]}",
+                ):
+                    selected_metrics.append(metric)
+        chart_dates = [
+            plan_start + timedelta(days=offset)
+            for offset in range((plan_end - plan_start).days + 1)
+        ]
+        chart_data = pd.DataFrame(
+            [
+                {
+                    "Ngày": day,
+                    "Giá trị": day_totals(
+                        st.session_state["schedule"].get(day.isoformat(), [])
+                    )[chart_metrics[metric]],
+                    "Thành phần": metric,
+                }
+                for metric in selected_metrics
+                for day in chart_dates
+            ]
+        )
+        if selected_metrics:
+            charts = st.columns(min(3, len(selected_metrics)))
+            for index, metric in enumerate(selected_metrics):
+                metric_data = chart_data[chart_data["Thành phần"] == metric]
+                chart = (
+                    alt.Chart(metric_data)
+                    .mark_line(point=True)
+                    .encode(
+                        x=alt.X("Ngày:T", title="Ngày"),
+                        y=alt.Y("Giá trị:Q", title=metric),
+                        tooltip=[
+                            alt.Tooltip("Ngày:T", title="Ngày"),
+                            alt.Tooltip("Giá trị:Q", title=metric),
+                        ],
+                    )
+                    .properties(title=metric, height=260)
+                )
+                with charts[index % len(charts)]:
+                    st.altair_chart(chart, use_container_width=True)
+        else:
+            st.caption("Chọn ít nhất một thành phần để hiển thị biểu đồ.")

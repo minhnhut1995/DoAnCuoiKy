@@ -99,6 +99,8 @@ Nếu chưa huấn luyện mô hình, ứng dụng vẫn chạy: chức năng 1 
 
 Ở mục 1, nhập cân nặng mục tiêu, ngày bắt đầu và thời gian lộ trình (tối thiểu 1 tuần); hệ thống tự hiển thị mục tiêu giảm cân, duy trì hoặc tăng cân. Nếu số tuần ngắn hơn mức tối thiểu ước tính theo giới hạn năng lượng của ứng dụng, hệ thống cảnh báo và tự nâng thời lượng lên mức đó. Calories và các ngưỡng đa lượng được tính lại theo lượng thay đổi cân nặng chia cho thời gian lộ trình. Bấm “Xác nhận mục tiêu” để lưu cân nặng và mục tiêu. Các thiết lập ngày bắt đầu và thời gian lộ trình được giữ trong phiên làm việc và dữ liệu JSON xuất/nhập. Biểu đồ xác suất hiển thị đủ 7 nhãn theo thứ tự classifier: thiếu cân, bình thường, thừa cân mức I/II và béo phì loại I/II/III.
 
+Ở mục 3, chọn tuần trong lộ trình rồi chọn ngày trên hàng Thứ Hai–Chủ Nhật. Ngày hiện tại hoặc đã qua hiển thị nhật ký món đã ăn; ngày tương lai hiển thị kế hoạch ăn uống. Có thể thêm món từ `MonAn.csv` và `Favorite.csv`; khối lượng mặc định lấy theo khẩu phần trong cơ sở dữ liệu nhưng có thể điều chỉnh. Biểu đồ cuối trang theo dõi calories, protein, chất béo, carbohydrate, chất xơ và cholesterol trong toàn bộ lộ trình; bật/tắt checkbox để chọn các chỉ số cần xem.
+
 ## 7. Responsible DSS
 
 Hệ thống nêu rõ phạm vi đối tượng, không thay thế bác sĩ hay chuyên gia dinh dưỡng, và hiển thị cảnh báo ở mọi kết quả đánh giá. Mô hình học máy được huấn luyện trên dữ liệu chủ yếu là dữ liệu tổng hợp, nên không dùng để chẩn đoán cá nhân. Hồ sơ, lịch trình và phê duyệt chỉ tồn tại trong phiên làm việc; món ăn do người dùng tạo được ghi vào các file CSV danh mục và dùng chung trong ứng dụng. Ngân sách không còn là ràng buộc trên giao diện vì giá thay đổi theo thị trường, và bản thân dữ liệu giá hiện chỉ là ước tính.
