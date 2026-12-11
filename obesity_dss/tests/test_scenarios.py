@@ -148,11 +148,14 @@ def case_9_target_weight_goal():
 
 
 def case_10_probability_chart_uses_seven_classifier_labels():
-    """Biểu đồ giữ đủ bảy nhãn và đúng thứ tự classifier."""
-    ordered = probabilities_in_label_order({})
-    assert list(ordered) == [LABELS_VI[label] for label in LABELS]
+    """Biểu đồ giữ bảy nhãn theo đúng thứ tự hiển thị tiếng Việt."""
+    expected_labels = list(LABELS_VI.values())
+    scrambled = {label: index / 10 for index, label in enumerate(reversed(expected_labels), 1)}
+    ordered = probabilities_in_label_order(scrambled)
+    assert list(ordered) == expected_labels
     assert len(ordered) == 7
-    return "Biểu đồ theo đủ bảy nhãn classifier"
+    assert list(ordered.values()) == [scrambled[label] for label in expected_labels]
+    return "Biểu đồ theo đúng thứ tự LABELS_VI"
 
 def case_11_dish_menu_has_three_or_four_items():
     """Danh mục món ăn phải có đúng số món chính và 3–4 món tổng cộng."""

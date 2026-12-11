@@ -106,8 +106,8 @@ def _normalize_label(label):
 def probabilities_in_label_order(probabilities):
     """Return display probabilities in the classifier's canonical seven-label order."""
     return {
-        LABELS_VI[label]: float(probabilities.get(LABELS_VI[label], 0.0))
-        for label in LABELS
+        display_label: float(probabilities.get(display_label, 0.0))
+        for display_label in LABELS_VI.values()
     }
 
 

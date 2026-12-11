@@ -1,6 +1,7 @@
 """Ứng dụng Streamlit: Hệ hỗ trợ quyết định dinh dưỡng (Đã loại bỏ toàn bộ mục giá/chi phí)."""
 import json
 from datetime import date, timedelta
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -241,7 +242,17 @@ def render_assessment(a):
         st.progress(ml["confidence"], text=f"Độ tin cậy của mô hình: {ml['confidence']*100:.0f}%")
         st.markdown(f"👉 **Chỉ dựa trên thói quen**: **{ml['habits_only_label_vi']}** ({ml['habits_only_confidence']*100:.0f}%)")
         with st.expander("📊 Xác suất các nhóm nguy cơ"):
-            st.bar_chart(risk_chart_data(ml["proba"]))
+            chart_data = risk_chart_data(ml["proba"]).rename_axis("label").reset_index(name="probability")
+            chart = alt.Chart(chart_data).mark_bar().encode(
+                x=alt.X(
+                    "label:N",
+                    sort=chart_data["label"].tolist(),
+                    axis=alt.Axis(labelAngle=0),
+                ),
+                y=alt.Y("probability:Q"),
+                tooltip=["label:N", alt.Tooltip("probability:Q", format=".1%")],
+            )
+            st.altair_chart(chart, use_container_width=True)
 
     st.markdown("---")
     c1, c2 = st.columns(2)
