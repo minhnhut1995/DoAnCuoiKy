@@ -34,9 +34,6 @@ CHOLESTEROL_MAX_MG = 300
 # Cho phép lệch so với năng lượng mục tiêu
 ENERGY_TOLERANCE = 0.05
 
-# Từ khóa món ít lành mạnh được loại mặc định
-AVOID_KEYWORDS = ("chiên", "rán", "quay", "nướng mỡ")
-
 # Đa dạng thực đơn
 MIN_ITEMS = 4
 MIN_GROUPS = 3
@@ -52,5 +49,6 @@ MON_AN_PATH = os.path.join(DATA_DIR, "MonAn.csv")
 FAVORITE_PATH = os.path.join(DATA_DIR, "Favorite.csv")
 CONG_THUC_PATH = os.path.join(DATA_DIR, "ChiTietCongThuc.csv")
 PERSONAL_PATH = os.path.join(DATA_DIR, "personal.csv")
+OPTIMIZED_SCHEDULE_PATH = os.path.join(DATA_DIR, "LichTrinhToiUu.csv")
 CATALOG_PATH = FOOD_MATERIALS_PATH
 MODELS_DIR = os.path.join(ROOT, "models")

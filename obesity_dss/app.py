@@ -27,6 +27,14 @@ try:
     from dss.classifier import load_bundle, predict, probabilities_in_label_order, risk_factors
     from dss.optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
     from dss.personal_data import load_personal, load_personal_csv, save_personal
+    from dss.schedule_data import (
+        clear_planned_day,
+        load_schedule,
+        replace_planned_schedule,
+        save_actual_day,
+        set_planned_day,
+    )
+    from dss.schedule_planner import optimize_schedule
 except ImportError:
     import config as C
     from food_data import (
@@ -48,6 +56,14 @@ except ImportError:
     from classifier import load_bundle, predict, probabilities_in_label_order, risk_factors
     from optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
     from personal_data import load_personal, load_personal_csv, save_personal
+    from schedule_data import (
+        clear_planned_day,
+        load_schedule,
+        replace_planned_schedule,
+        save_actual_day,
+        set_planned_day,
+    )
+    from schedule_planner import optimize_schedule
 
 
 ### ---------------------------------------------------------\n### STYLING & PAGE CONFIG\n### ---------------------------------------------------------\
@@ -342,6 +358,7 @@ def manual_item(row, grams):
     f = grams / 100.0
     return {
         "food": row["food_name"],
+        "meal_role": row.get("meal_role", ""),
         "grams": grams,
         "kcal": round(row["calories"] * f, 1),
         "protein": round(row["protein"] * f, 1),
@@ -352,9 +369,7 @@ def manual_item(row, grams):
     }
 
 def add_items(day_iso, items):
-    day = st.session_state["schedule"].setdefault(day_iso, [])
-    for it in items:
-        day.append({k: it[k] for k in ["food", "grams", "kcal", "protein", "fat", "carb", "fiber", "chol"]})
+    set_planned_day(C.OPTIMIZED_SCHEDULE_PATH, day_iso, items)
 
 
 def risk_chart_data(proba):
@@ -860,12 +875,9 @@ else:
             excluded_groups = []
             left, right = st.columns(2)
             with left:
-                avoid_fried = st.checkbox("Loại bỏ món chiên/rán", value=True)
                 use_favorites = st.checkbox("Sử dụng danh sách Món yêu thích")
             with right:
                 preset = st.selectbox("Tiêu chí ưu tiên", list(PRESETS.keys()), index=0)
-                n_alt = st.slider("Số phương án so sánh", 1, 3, 3)
-                min_items = st.slider("Số món tối thiểu", 3, 4, 3)
                 min_groups = st.slider("Số nhóm tối thiểu", 2, 5, C.MIN_GROUPS if C else 3)
                 main_meals = st.number_input(
                     "Số bữa chính trong ngày",
@@ -874,75 +886,107 @@ else:
                     value=getattr(C, "MAIN_MEALS_PER_DAY", 3) if C else 3,
                     step=1,
                 )
+                max_main_dishes = int(main_meals)
+                current_min_main_dishes = int(
+                    st.session_state.get("minimum_main_dishes", max_main_dishes)
+                )
+                if not 1 <= current_min_main_dishes <= max_main_dishes:
+                    st.session_state["minimum_main_dishes"] = min(
+                        max_main_dishes, max(1, current_min_main_dishes)
+                    )
+                min_main_dishes = st.slider(
+                    "Số món chính tối thiểu trong ngày",
+                    min_value=1,
+                    max_value=max_main_dishes,
+                    value=min(max_main_dishes, max(1, current_min_main_dishes)),
+                    key="minimum_main_dishes",
+                )
+                max_repeats_per_week = st.slider(
+                    "Tần suất lặp lại món ăn trong tuần",
+                    min_value=1,
+                    max_value=7,
+                    value=4,
+                )
+                st.caption("Số lần lặp lại tối đa một món ăn trong tuần")
 
             if st.button("🚀 Tối ưu thực đơn", type="primary", use_container_width=True):
                 if use_favorites and not favorite_dishes:
-                    st.session_state["menu_result"] = None
+                    st.session_state["weekly_plan_result"] = None
                     st.error("Danh sách Món yêu thích đang trống. Hãy chọn món trong tab Tra cứu danh mục.")
                 else:
                     dish_names = set(favorite_dishes) if use_favorites else set(monan_names)
                     menu_catalog = catalog[catalog["food_name"].isin(dish_names)].reset_index(drop=True)
-                    res = solve_menus(menu_catalog, t, excluded_foods=excluded_foods, excluded_groups=excluded_groups,
-                                      preset=preset, n_alternatives=n_alt, min_items=min_items, min_groups=min_groups,
-                                      max_items=4, allow_fiber_shortfall=True, avoid_fried=avoid_fried,
-                                      main_meals=int(main_meals))
-                    st.session_state["menu_result"] = res
+                    plan_start = st.session_state["target_start_date"]
+                    if isinstance(plan_start, str):
+                        plan_start = date.fromisoformat(plan_start)
+                    duration_weeks = int(st.session_state["target_duration_weeks"])
+                    with st.spinner(
+                        f"Đang tối ưu thực đơn cho {duration_weeks * 7} ngày..."
+                    ):
+                        plan_result = optimize_schedule(
+                            menu_catalog,
+                            t,
+                            plan_start,
+                            duration_weeks,
+                            excluded_foods=excluded_foods,
+                            excluded_groups=excluded_groups,
+                            preset=preset,
+                            min_groups=min_groups,
+                            main_meals=int(main_meals),
+                            min_main_dishes=min_main_dishes,
+                            max_repeats_per_week=max_repeats_per_week,
+                        )
+                    st.session_state["weekly_plan_result"] = plan_result
+                    if plan_result["feasible"]:
+                        try:
+                            replace_planned_schedule(
+                                C.OPTIMIZED_SCHEDULE_PATH, plan_result["plans"]
+                            )
+                        except OSError as exc:
+                            plan_result["saved"] = False
+                            st.error(f"Không thể lưu lịch trình tối ưu: {exc}")
+                        else:
+                            plan_result["saved"] = True
 
-            res = st.session_state.get("menu_result")
+            res = st.session_state.get("weekly_plan_result")
             if res:
-                if not res.get("feasible", False):
-                    st.error("❌ Không tìm được thực đơn thỏa mãn đồng thời tất cả ràng buộc.")
-                    if res.get("diagnosis"):
-                        st.info(f"💡 Gợi ý: Hãy thử điều chỉnh các ràng buộc về {', '.join(res['diagnosis'].get('culprits', []))}")
+                if not res["feasible"]:
+                    failed_day = res["failed_date"].strftime("%d/%m/%Y")
+                    st.error(
+                        f"Không thể tạo đủ lịch trình: không tìm được thực đơn khả thi "
+                        f"cho ngày {failed_day}. Lịch đã lưu trước đó được giữ nguyên."
+                    )
+                    diagnosis = res["result"].get("diagnosis") or {}
+                    if diagnosis.get("culprits"):
+                        st.info(
+                            "Gợi ý: điều chỉnh các ràng buộc về "
+                            + ", ".join(diagnosis["culprits"])
+                        )
                 else:
-                    for warning in res.get("warnings", []):
-                        st.warning(f"⚠️ {warning} Mục tiêu: {t['fiber_min']} g; hãy xem lượng chất xơ thực tế trong từng phương án.")
-                    alts = res["alternatives"]
-                    st.subheader(f"📊 Đề xuất {len(alts)} phương án thực đơn")
-                    for k, a in enumerate(alts, 1):
-                        with st.expander(f"Phương án {k}: {a['preset']} (Tổng: {a['totals']['kcal']} kcal)", expanded=(k==1)):
-                            st.caption("Thành phần dinh dưỡng theo từng món")
-                            items_df = pd.DataFrame(a["items"])
-                            display_cols = ["food", "meal_role", "grams", "kcal", "protein", "fat", "carb", "fiber", "chol"]
-                            display_names = {
-                                "food": "Món ăn", "meal_role": "Vai trò", "grams": "Khối lượng (g)", "kcal": "Calories (kcal)",
-                                "protein": "Protein (g)", "fat": "Chất béo (g)", "carb": "Carbohydrate (g)",
-                                "fiber": "Chất xơ (g)", "chol": "Cholesterol (mg)",
-                            }
-                            st.dataframe(items_df[display_cols].rename(columns=display_names), hide_index=True, use_container_width=True)
-                            st.caption(
-                                f"{a['main_dish_count']} món chính cho "
-                                f"{a.get('main_meals', int(main_meals))} bữa chính"
-                            )
-                            st.caption(
-                                f"Tổng: {a['totals']['kcal']} kcal · Protein {a['totals']['protein']} g · "
-                                f"Chất béo {a['totals']['fat']} g · Carb {a['totals']['carb']} g · "
-                                f"Chất xơ {a['totals']['fiber']} g"
-                            )
-                            add_col, approve_col = st.columns(2)
-                            with add_col:
-                                plan_day = st.date_input(
-                                    "Ngày bổ sung vào lịch trình",
-                                    value=date.today(),
-                                    key=f"optimized_plan_date_{k}",
-                                )
-                                if st.button("📅 Thêm thực đơn vào lịch trình", key=f"add_plan_{k}"):
-                                    add_items(plan_day.isoformat(), a["items"])
-                                    st.success(f"Đã thêm thực đơn vào ngày {plan_day.strftime('%d/%m/%Y')}.")
-                            with approve_col:
-                                st.write("")
-                                st.write("")
-                                if st.button(f"📌 Chọn phương án {k}", key=f"apply_plan_{k}"):
-                                    st.session_state["approved_plan"] = a
-                                    st.success(f"✅ Đã lưu Phương án {k} làm thực đơn chuẩn!")
-                            if any(item["food"] in all_recipes_dict for item in a["items"]):
-                                st.markdown("**Nguyên liệu theo công thức**")
-                                for item in a["items"]:
-                                    recipe = all_recipes_dict.get(item["food"])
-                                    if recipe and recipe.get("ingredients"):
-                                        st.markdown(f"**{item['food']}**")
-                                        ingredients_df = pd.DataFrame(recipe["ingredients"])
-                                        st.dataframe(ingredients_df, hide_index=True, use_container_width=True)
+                    if res.get("saved"):
+                        st.success(
+                            f"Đã tối ưu và lưu {len(res['plans'])} ngày vào "
+                            "LichTrinhToiUu.csv."
+                        )
+                    else:
+                        st.error("Đã tính được lịch nhưng chưa thể lưu vào database.")
+                    summary = pd.DataFrame(res["summaries"]).rename(
+                        columns={
+                            "date": "Ngày",
+                            "foods": "Món ăn",
+                            "kcal": "Calories (kcal)",
+                            "protein": "Protein (g)",
+                            "fat": "Chất béo (g)",
+                            "carb": "Carbohydrate (g)",
+                            "fiber": "Chất xơ (g)",
+                            "chol": "Cholesterol (mg)",
+                        }
+                    )
+                    st.dataframe(
+                        summary,
+                        hide_index=True,
+                        use_container_width=True,
+                    )
 
         with tab_cat:
             dish_tab, recipe_tab = st.tabs(["🍲 Món Ăn", "🧑‍🍳 Công thức mới"])
@@ -1292,8 +1336,24 @@ else:
         selected_day = st.session_state["schedule_selected_date"]
         schedule_key = selected_day.isoformat()
         day_title = selected_day.strftime("%d/%m/%Y")
-        day_schedule = st.session_state["schedule"].get(schedule_key, [])
-        day_kind = "Món đã ăn" if selected_day <= date.today() else "Kế hoạch ăn uống"
+        schedule_records = load_schedule(C.OPTIMIZED_SCHEDULE_PATH)
+        day_record = schedule_records.get(
+            schedule_key, {"planned": [], "actual": [], "has_actual": False}
+        )
+        is_actual_day = selected_day <= date.today()
+        has_actual = day_record["has_actual"]
+        day_schedule = (
+            day_record["actual"]
+            if is_actual_day and has_actual
+            else day_record["planned"]
+        )
+        day_kind = (
+            "Món đã ăn"
+            if is_actual_day and has_actual
+            else "Kế hoạch tối ưu (chưa cập nhật thực tế)"
+            if is_actual_day
+            else "Kế hoạch ăn uống"
+        )
         st.markdown("---")
         st.subheader(f"{day_kind}: {WEEKDAY_NAMES[selected_day.weekday()]}, {day_title}")
         totals = day_totals(day_schedule)
@@ -1310,7 +1370,6 @@ else:
         else:
             st.write(f"Chưa có món ăn nào cho ngày {day_title}.")
 
-        st.markdown("#### ➕ Thêm món")
         dish_names = (
             sorted(df_mon["ten_mon_an"].dropna().astype(str).unique().tolist())
             if not df_mon.empty and "ten_mon_an" in df_mon.columns
@@ -1323,7 +1382,88 @@ else:
             if dish_names and not catalog.empty
             else pd.DataFrame()
         )
-        if dish_names and not dish_catalog.empty:
+        if is_actual_day:
+            if st.button(
+                "✏️ Cập nhật thực tế",
+                key=f"schedule_edit_actual_{schedule_key}",
+                type="primary",
+            ):
+                st.session_state["editing_actual_day"] = schedule_key
+                st.rerun()
+
+            if st.session_state.get("editing_actual_day") == schedule_key:
+                st.markdown("#### Cập nhật món đã ăn")
+                editable_items = pd.DataFrame(
+                    [
+                        {"Món ăn": item["food"], "Khối lượng (g)": item["grams"]}
+                        for item in day_schedule
+                    ],
+                    columns=["Món ăn", "Khối lượng (g)"],
+                )
+                edited_items = st.data_editor(
+                    editable_items,
+                    hide_index=True,
+                    num_rows="dynamic",
+                    use_container_width=True,
+                    key=f"actual_editor_{schedule_key}",
+                    column_config={
+                        "Món ăn": st.column_config.SelectboxColumn(
+                            "Món ăn",
+                            options=sorted(dish_catalog.index.tolist()),
+                            required=True,
+                        ),
+                        "Khối lượng (g)": st.column_config.NumberColumn(
+                            "Khối lượng (g)",
+                            min_value=1,
+                            max_value=10000,
+                            step=10,
+                            required=True,
+                        ),
+                    },
+                )
+                save_col, cancel_col = st.columns(2)
+                with save_col:
+                    save_actual = st.button(
+                        "💾 Lưu cập nhật thực tế",
+                        key=f"save_actual_{schedule_key}",
+                    )
+                with cancel_col:
+                    cancel_actual = st.button(
+                        "Hủy",
+                        key=f"cancel_actual_{schedule_key}",
+                    )
+                if save_actual:
+                    try:
+                        actual_items = []
+                        for _, edited in edited_items.iterrows():
+                            food_name = str(edited["Món ăn"]).strip()
+                            grams = float(edited["Khối lượng (g)"])
+                            if food_name not in dish_catalog.index or grams <= 0:
+                                raise ValueError(
+                                    "Chọn món hợp lệ và nhập khối lượng lớn hơn 0."
+                                )
+                            row = dish_catalog.loc[food_name]
+                            if isinstance(row, pd.DataFrame):
+                                row = row.iloc[0]
+                            item = manual_item(row, grams)
+                            item["meal_role"] = row.get("meal_role", "")
+                            actual_items.append(item)
+                        save_actual_day(
+                            C.OPTIMIZED_SCHEDULE_PATH,
+                            schedule_key,
+                            actual_items,
+                        )
+                    except (OSError, KeyError, TypeError, ValueError) as exc:
+                        st.error(f"Không thể cập nhật món thực tế: {exc}")
+                    else:
+                        st.session_state.pop("editing_actual_day", None)
+                        st.rerun()
+                if cancel_actual:
+                    st.session_state.pop("editing_actual_day", None)
+                    st.rerun()
+        else:
+            st.markdown("#### ➕ Thêm món vào kế hoạch")
+        if not is_actual_day and dish_names and not dish_catalog.empty:
             add_col, portion_col, button_col = st.columns([3, 2, 1])
             with add_col:
                 selected_dish = st.selectbox(
@@ -1358,20 +1498,28 @@ else:
                     row = dish_catalog.loc[selected_dish]
                     if isinstance(row, pd.DataFrame):
                         row = row.iloc[0]
-                    add_items(
-                        schedule_key,
-                        [manual_item(row, portion_grams)],
-                    )
-                    st.rerun()
-        else:
+                    try:
+                        add_items(
+                            schedule_key,
+                            [manual_item(row, portion_grams)],
+                        )
+                    except OSError as exc:
+                        st.error(f"Không thể thêm món vào kế hoạch: {exc}")
+                    else:
+                        st.rerun()
+        elif not dish_names or dish_catalog.empty:
             st.warning("Không tìm thấy món ăn trong MonAn.csv hoặc Favorite.csv.")
 
-        if day_schedule and st.button(
+        if not is_actual_day and day_schedule and st.button(
             f"🗑️ Xóa toàn bộ món ngày {day_title}",
             key=f"schedule_clear_{schedule_key}",
         ):
-            st.session_state["schedule"][schedule_key] = []
-            st.rerun()
+            try:
+                clear_planned_day(C.OPTIMIZED_SCHEDULE_PATH, schedule_key)
+            except OSError as exc:
+                st.error(f"Không thể xóa kế hoạch ngày {day_title}: {exc}")
+            else:
+                st.rerun()
 
         st.markdown("---")
         st.subheader("📈 Tiến độ dinh dưỡng trong toàn bộ lộ trình")
@@ -1382,6 +1530,14 @@ else:
             "Carbohydrate (g)": "carb",
             "Chất xơ (g)": "fiber",
             "Cholesterol (mg)": "chol",
+        }
+        chart_targets = {
+            "Calories (kcal)": t["kcal"],
+            "Protein (g)": (t["protein_min"] + t["protein_max"]) / 2,
+            "Chất béo (g)": (t["fat_min"] + t["fat_max"]) / 2,
+            "Carbohydrate (g)": (t["carb_min"] + t["carb_max"]) / 2,
+            "Chất xơ (g)": t["fiber_min"],
+            "Cholesterol (mg)": t["chol_max"],
         }
         st.caption("Chọn thành phần muốn theo dõi:")
         metric_columns = st.columns(3)
@@ -1403,7 +1559,12 @@ else:
                 {
                     "Ngày": day,
                     "Giá trị": day_totals(
-                        st.session_state["schedule"].get(day.isoformat(), [])
+                        (
+                            schedule_records.get(day.isoformat(), {}).get("actual", [])
+                            if day <= date.today()
+                            and schedule_records.get(day.isoformat(), {}).get("has_actual")
+                            else schedule_records.get(day.isoformat(), {}).get("planned", [])
+                        )
                     )[chart_metrics[metric]],
                     "Thành phần": metric,
                 }
@@ -1415,20 +1576,32 @@ else:
             charts = st.columns(min(3, len(selected_metrics)))
             for index, metric in enumerate(selected_metrics):
                 metric_data = chart_data[chart_data["Thành phần"] == metric]
-                chart = (
+                actual_line = (
                     alt.Chart(metric_data)
                     .mark_line(point=True)
                     .encode(
                         x=alt.X("Ngày:T", title="Ngày"),
                         y=alt.Y("Giá trị:Q", title=metric),
+                        color=alt.value("#2878B5"),
                         tooltip=[
                             alt.Tooltip("Ngày:T", title="Ngày"),
                             alt.Tooltip("Giá trị:Q", title=metric),
                         ],
                     )
-                    .properties(title=metric, height=260)
+                )
+                target_line = (
+                    alt.Chart(
+                        pd.DataFrame({"Mục tiêu": [chart_targets[metric]]})
+                    )
+                    .mark_rule(color="#F1C40F", strokeWidth=2, strokeDash=[6, 3])
+                    .encode(y=alt.Y("Mục tiêu:Q"))
+                )
+                chart = alt.layer(actual_line, target_line).properties(
+                    title=metric,
+                    height=260,
                 )
                 with charts[index % len(charts)]:
                     st.altair_chart(chart, use_container_width=True)
+            st.caption("Đường xanh: lượng thực tế/kế hoạch · Đường vàng: mục tiêu.")
         else:
             st.caption("Chọn ít nhất một thành phần để hiển thị biểu đồ.")

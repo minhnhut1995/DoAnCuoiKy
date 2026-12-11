@@ -4,3 +4,4 @@ __pycache__/
 .DS_Store
 data/obesity.csv
 obesity_dss/data/personal.csv
+obesity_dss/data/LichTrinhToiUu.csv

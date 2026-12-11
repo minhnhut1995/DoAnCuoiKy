@@ -14,7 +14,6 @@ except (ImportError, ValueError):
 
 
 ENERGY_TOLERANCE = getattr(C, "ENERGY_TOLERANCE", 0.05) if C else 0.05
-AVOID_KEYWORDS = getattr(C, "AVOID_KEYWORDS", ("chiên", "rán", "quay", "nướng mỡ")) if C else ("chiên", "rán", "quay", "nướng mỡ")
 MIN_ITEMS = getattr(C, "MIN_ITEMS", 4) if C else 4
 MIN_GROUPS = getattr(C, "MIN_GROUPS", 3) if C else 3
 
@@ -46,7 +45,7 @@ BLOCK_NAMES_VI = {
 }
 
 
-def filter_foods(catalog, excluded_foods=(), excluded_groups=(), avoid_fried=False):
+def filter_foods(catalog, excluded_foods=(), excluded_groups=()):
     if catalog is None or catalog.empty:
         return catalog
     
@@ -58,11 +57,6 @@ def filter_foods(catalog, excluded_foods=(), excluded_groups=(), avoid_fried=Fal
     if cat_col:
         mask &= ~catalog[cat_col].isin(list(excluded_groups))
         
-    if avoid_fried:
-        kws = getattr(C, "AVOID_KEYWORDS", AVOID_KEYWORDS) if C else AVOID_KEYWORDS
-        for kw in kws:
-            mask &= ~catalog["food_name"].str.contains(kw, case=False, regex=False, na=False)
-            
     return catalog[mask].reset_index(drop=True)
 
 
@@ -88,6 +82,7 @@ def _solve(
     no_goods=(),
     time_limit=20,
     main_meals=None,
+    min_main_dishes=0,
 ):
     n = len(df)
     if n == 0:
@@ -174,11 +169,17 @@ def _solve(
                 zs.append(z)
             prob += pulp.lpSum(zs) >= min(min_groups, len(groups))
 
-    if main_meals is not None and "meal_roles" not in skip:
+    if (
+        (main_meals is not None or min_main_dishes > 0)
+        and "meal_roles" not in skip
+    ):
         if "meal_role" not in df.columns:
             return None
         main_indices = df.index[df["meal_role"] == "Món chính"].tolist()
-        prob += pulp.lpSum(y[i] for i in main_indices) == int(main_meals)
+        main_dish_count = pulp.lpSum(y[i] for i in main_indices)
+        if main_meals is not None:
+            prob += main_dish_count == int(main_meals)
+        prob += main_dish_count >= int(min_main_dishes)
 
     # Loại các phương án đã tìm (no-good cut)
     for S in no_goods:
@@ -238,7 +239,17 @@ def _solve(
     }
 
 
-def _diagnose(df, t, min_items, min_groups, max_items=None, weights=1.0, main_meals=None):
+def _diagnose(
+    df,
+    t,
+    min_items,
+    min_groups,
+    max_items=None,
+    weights=1.0,
+    main_meals=None,
+    min_main_dishes=0,
+    time_limit=20,
+):
     culprits = []
     for block in BLOCKS:
         if _solve(
@@ -250,6 +261,8 @@ def _diagnose(df, t, min_items, min_groups, max_items=None, weights=1.0, main_me
             weights,
             skip=(block,),
             main_meals=main_meals,
+            min_main_dishes=min_main_dishes,
+            time_limit=time_limit,
         ) is not None:
             culprits.append(block)
 
@@ -265,10 +278,11 @@ def solve_menus(
     n_alternatives=3,
     min_items=None,
     min_groups=None,
-    avoid_fried=True,
+    min_main_dishes=0,
     max_items=None,
     allow_fiber_shortfall=False,
     main_meals=None,
+    time_limit=20,
     **kwargs,
 ):
     default_min_items = getattr(C, "MIN_ITEMS", MIN_ITEMS) if C else MIN_ITEMS
@@ -280,7 +294,7 @@ def solve_menus(
     if max_items is not None:
         min_items = min(min_items, max_items)
 
-    df = filter_foods(catalog, excluded_foods, excluded_groups, avoid_fried)
+    df = filter_foods(catalog, excluded_foods, excluded_groups)
     if df.empty:
         return {"feasible": False, "alternatives": [], "diagnosis": {"culprits": ["diversity"]}}
 
@@ -297,7 +311,9 @@ def solve_menus(
         w = PRESETS.get(name, 1.0)
         sol = _solve(
             df, targets, min_items, min_groups, max_items, w,
-            no_goods=goods, main_meals=main_meals
+            no_goods=goods, main_meals=main_meals,
+            min_main_dishes=min_main_dishes,
+            time_limit=time_limit,
         )
         if sol is None:
             continue
@@ -313,7 +329,8 @@ def solve_menus(
         for name in order[:n_alternatives]:
             weights = PRESETS.get(name, 1.0)
             sol = _solve(df, targets, min_items, min_groups, max_items, weights,
-                         skip=("fiber",), no_goods=goods, main_meals=main_meals)
+                         skip=("fiber",), no_goods=goods, main_meals=main_meals,
+                         min_main_dishes=min_main_dishes, time_limit=time_limit)
             if sol is None:
                 continue
             sol["preset"] = name
@@ -335,5 +352,7 @@ def solve_menus(
         max_items,
         PRESETS.get(preset, 1.0),
         main_meals=main_meals,
+        min_main_dishes=min_main_dishes,
+        time_limit=time_limit,
     )
     return {"feasible": False, "alternatives": [], "diagnosis": diag}

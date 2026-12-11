@@ -37,12 +37,17 @@ def temporary_personal_csv():
     from dss import config
 
     original_path = config.PERSONAL_PATH
+    original_schedule_path = config.OPTIMIZED_SCHEDULE_PATH
     with tempfile.TemporaryDirectory() as data_dir:
         config.PERSONAL_PATH = os.path.join(data_dir, "personal.csv")
+        config.OPTIMIZED_SCHEDULE_PATH = os.path.join(
+            data_dir, "LichTrinhToiUu.csv"
+        )
         try:
             yield
         finally:
             config.PERSONAL_PATH = original_path
+            config.OPTIMIZED_SCHEDULE_PATH = original_schedule_path
 
 
 def targets(goal):
@@ -59,7 +64,6 @@ def case_1_menu_matches_energy_target():
         dish_catalog,
         t,
         n_alternatives=1,
-        avoid_fried=False,
         allow_fiber_shortfall=True,
     )
     assert result["feasible"], "phải tìm được thực đơn khả thi"
@@ -74,7 +78,7 @@ def case_2_exclude_seafood():
     catalog, _, _, dishes = load_catalog_and_materials()
     dish_catalog = catalog[catalog["food_name"].isin(dishes["ten_mon_an"])]
     r = solve_menus(
-        dish_catalog, t, excluded_groups=[SEAFOOD], n_alternatives=1, avoid_fried=False
+        dish_catalog, t, excluded_groups=[SEAFOOD], n_alternatives=1
     )
     assert r["feasible"], "phải tìm được thực đơn khả thi khi loại hải sản"
     foods = {it["food"] for it in r["alternatives"][0]["items"]}
@@ -189,8 +193,8 @@ def case_11_dish_menu_has_three_or_four_items():
         min_groups=3,
         max_items=4,
         allow_fiber_shortfall=True,
-        avoid_fried=False,
         main_meals=3,
+        min_main_dishes=3,
     )
     assert result["feasible"], "phải tạo được phương án từ danh mục món ăn"
     alternative = result["alternatives"][0]
@@ -330,8 +334,10 @@ def case_19_short_ui_duration_is_automatically_extended():
 
 def case_20_weekly_schedule_adds_database_dishes_and_shows_tracking_controls():
     """Lịch tuần chọn ngày, thêm món từ MonAn/Favorite và cung cấp tick biểu đồ."""
-    from datetime import date
+    from datetime import date, timedelta
     from streamlit.testing.v1 import AppTest
+    from dss import config as app_config
+    from dss.schedule_data import load_schedule
 
     profile = {
         "Age": 32,
@@ -347,7 +353,8 @@ def case_20_weekly_schedule_adds_database_dishes_and_shows_tracking_controls():
         at.session_state["profile"] = profile
         at.session_state["target_weight"] = 76.5
         at.session_state["target_weight_input"] = 76.5
-        at.session_state["target_start_date"] = date.today()
+        plan_start = date.today() + timedelta(days=1)
+        at.session_state["target_start_date"] = plan_start
         at.session_state["target_duration_weeks"] = 2
         at.run()
         at.radio[0].set_value("3. Lịch trình dinh dưỡng theo tuần")
@@ -379,10 +386,26 @@ def case_20_weekly_schedule_adds_database_dishes_and_shows_tracking_controls():
         add_button.click()
         at.run()
 
-        day_key = date.today().isoformat()
-        added_items = at.session_state["schedule"][day_key]
+        day_key = plan_start.isoformat()
+        added_items = load_schedule(app_config.OPTIMIZED_SCHEDULE_PATH)[day_key][
+            "planned"
+        ]
         assert added_items[0]["food"] == selected_dish
         assert added_items[0]["grams"] == expected_portion
+        at.radio[0].set_value("2. Tối ưu thực đơn theo ngày")
+        at.run()
+        assert not at.exception
+        assert "Loại bỏ món chiên/rán" not in [
+            checkbox.label for checkbox in at.checkbox
+        ]
+        assert any(
+            slider.label == "Số món chính tối thiểu trong ngày"
+            for slider in at.slider
+        )
+        assert any(
+            slider.label == "Tần suất lặp lại món ăn trong tuần"
+            for slider in at.slider
+        )
     return "Lịch tuần thêm món đúng khẩu phần và có lựa chọn chỉ số theo dõi"
 
 
@@ -479,6 +502,165 @@ def case_21_confirmed_personal_data_persists_and_loads_from_csv():
             return "personal.csv nạp lại hồ sơ và lưu mục tiêu/dinh dưỡng đã xác nhận"
         finally:
             app_config.PERSONAL_PATH = previous_path
+
+
+def case_22_weekly_optimizer_caps_repeat_and_persists_daily_menus():
+    """Giới hạn lặp món tính theo tuần; kế hoạch và thực tế cùng lưu bền vững."""
+    from datetime import date
+
+    import dss.schedule_planner as planner
+    from dss.schedule_data import (
+        load_schedule,
+        replace_planned_schedule,
+        save_actual_day,
+        set_planned_day,
+    )
+
+    dishes = [f"Món {letter}" for letter in "ABCDEFG"]
+    calls = []
+
+    def fake_solver(catalog, targets, **kwargs):
+        excluded = set(kwargs["excluded_foods"])
+        calls.append(excluded)
+        available = next((dish for dish in dishes if dish not in excluded), None)
+        if available is None:
+            return {"feasible": False, "alternatives": [], "diagnosis": {"culprits": ["diversity"]}}
+        item = {
+            "food": available,
+            "meal_role": "Món chính",
+            "grams": 100,
+            "kcal": 100,
+            "protein": 10,
+            "fat": 2,
+            "carb": 10,
+            "fiber": 2,
+            "chol": 5,
+        }
+        return {
+            "feasible": True,
+            "alternatives": [{"items": [item], "totals": {"kcal": 100}}],
+        }
+
+    original_solver = planner.solve_menus
+    planner.solve_menus = fake_solver
+    try:
+        result = planner.optimize_schedule(
+            pd.DataFrame({"food_name": dishes}),
+            {},
+            date(2026, 12, 7),
+            2,
+            max_repeats_per_week=1,
+        )
+    finally:
+        planner.solve_menus = original_solver
+
+    assert result["feasible"]
+    assert len(result["plans"]) == 14
+    assert calls[1] == {"Món A"}
+    assert calls[2] == {"Món A", "Món B"}
+    assert calls[6] == set(f"Món {letter}" for letter in "ABCDEF")
+    assert calls[7] == set()
+    assert result["plans"]["2026-12-14"][0]["food"] == "Món A"
+
+    with tempfile.TemporaryDirectory() as data_dir:
+        schedule_path = os.path.join(data_dir, "LichTrinhToiUu.csv")
+        replace_planned_schedule(schedule_path, result["plans"])
+        day = "2026-12-07"
+        optimized_food = result["plans"][day][0]["food"]
+        actual = dict(result["plans"][day][0], grams=125, kcal=125)
+        save_actual_day(schedule_path, day, [actual])
+        set_planned_day(schedule_path, day, [actual])
+        records = load_schedule(schedule_path)
+        assert records[day]["planned"][0]["food"] == optimized_food
+        assert records[day]["actual"][0]["grams"] == 125
+        save_actual_day(schedule_path, day, [])
+        records = load_schedule(schedule_path)
+        assert records[day]["has_actual"]
+        assert records[day]["actual"] == []
+        assert records[day]["planned"]
+    return "Lịch theo ngày lưu bền vững, giới hạn lặp theo tuần và cập nhật thực tế"
+
+
+def case_23_actual_day_editor_keeps_optimized_plan():
+    """Nút cập nhật thực tế ghi số liệu thật nhưng không xóa kế hoạch tối ưu."""
+    from datetime import date
+    from streamlit.testing.v1 import AppTest
+
+    from dss import config
+    from dss.nutrition import build_targets
+    from dss.personal_data import save_personal
+    from dss.schedule_data import load_schedule, set_planned_day
+
+    profile = {
+        "Age": 32,
+        "Gender": "Nam",
+        "Height_cm": 168.0,
+        "Weight": 76.5,
+        "waist": 88.0,
+        "hip": 100.0,
+        "activity": PROFILE["activity"],
+        "FCVC": 2,
+        "NCP": 3,
+        "CH2O": 2,
+        "FAF": 1,
+        "TUE": 1,
+        "FAVC": "no",
+        "CAEC": "Sometimes",
+        "CALC": "Sometimes",
+        "SMOKE": "no",
+        "SCC": "no",
+        "MTRANS": "Public_Transportation",
+        "family_history_with_overweight": "yes",
+    }
+    with temporary_personal_csv():
+        day = date.today()
+        save_personal(
+            config.PERSONAL_PATH,
+            profile,
+            76.5,
+            "Duy trì cân nặng",
+            day,
+            2,
+            build_targets("Nam", 32, 168.0, 76.5, PROFILE["activity"], "Duy trì cân nặng"),
+        )
+        set_planned_day(
+            config.OPTIMIZED_SCHEDULE_PATH,
+            day.isoformat(),
+            [
+                {
+                    "food": "Phở bò",
+                    "meal_role": "Món chính",
+                    "grams": 300,
+                    "kcal": 300,
+                    "protein": 20,
+                    "fat": 5,
+                    "carb": 30,
+                    "fiber": 2,
+                    "chol": 5,
+                }
+            ],
+        )
+        at = AppTest.from_file(os.path.join(ROOT, "app.py"))
+        at.run()
+        at.radio[0].set_value("3. Lịch trình dinh dưỡng theo tuần")
+        at.run()
+        next(button for button in at.button if button.label == "✏️ Cập nhật thực tế").click()
+        at.run()
+        assert len(at.data_editor) == 1
+        next(
+            button
+            for button in at.button
+            if button.label == "💾 Lưu cập nhật thực tế"
+        ).click()
+        at.run()
+
+        day_records = load_schedule(config.OPTIMIZED_SCHEDULE_PATH)[day.isoformat()]
+        assert day_records["has_actual"]
+        assert day_records["actual"][0]["food"] == "Phở bò"
+        assert day_records["actual"][0]["kcal"] != 300
+        assert day_records["planned"][0]["kcal"] == 300
+        assert not at.exception
+    return "Cập nhật món thực tế lưu độc lập, giữ nguyên món trong kế hoạch"
 
 
 def case_12_custom_recipe_is_saved_to_csv_database():
@@ -740,7 +922,9 @@ CASES = [case_1_menu_matches_energy_target, case_2_exclude_seafood, case_3_goal_
          case_18_duration_controls_safe_daily_calories,
          case_19_short_ui_duration_is_automatically_extended,
          case_20_weekly_schedule_adds_database_dishes_and_shows_tracking_controls,
-         case_21_confirmed_personal_data_persists_and_loads_from_csv]
+         case_21_confirmed_personal_data_persists_and_loads_from_csv,
+         case_22_weekly_optimizer_caps_repeat_and_persists_daily_menus,
+         case_23_actual_day_editor_keeps_optimized_plan]
 
 
 def test_all():
