@@ -613,46 +613,123 @@ else:
             # BẢNG 2: MÓN ĂN (MonAn & Cá nhân hóa)
             with subtab_dish:
                 st.markdown("##### 🍲 Danh mục Món Ăn & Công Thức Chế Biến (`MonAn.csv` + Cá nhân hóa)")
-                st.markdown("###### ⭐ Danh sách Món yêu thích")
-                favorite_rows = []
+                title_col, search_col = st.columns([1, 1])
+                with title_col:
+                    st.markdown("###### ⭐ Danh sách món yêu thích")
+                with search_col:
+                    favorite_search = st.text_input(
+                        "Tìm món ăn trong MonAn",
+                        placeholder="Nhập tên món ăn...",
+                        key="favorite_dish_search",
+                        label_visibility="collapsed",
+                    )
+
                 monan_ids = {}
                 if not df_mon.empty:
                     monan_ids = dict(zip(df_mon["ten_mon_an"], df_mon["ma_mon_an"]))
-                for dish_name in all_dish_options:
+                matching_dishes = []
+                if favorite_search.strip():
+                    if not df_mon.empty:
+                        matching_dishes = sorted(
+                            df_mon.loc[
+                                df_mon["ten_mon_an"].astype(str).str.contains(
+                                    favorite_search.strip(), case=False, regex=False, na=False
+                                ),
+                                "ten_mon_an",
+                            ].dropna().unique().tolist()
+                        )
+                    if matching_dishes:
+                        selected_match = st.selectbox(
+                            "Món ăn tìm thấy",
+                            matching_dishes,
+                            key="favorite_dish_search_match",
+                        )
+                        if st.button("⭐ Thêm vào Món yêu thích", key="add_favorite_dish"):
+                            dish_row = catalog[catalog["food_name"] == selected_match]
+                            portion = (
+                                float(dish_row.iloc[0].get("khoi_luong_1_phan", 100.0))
+                                if not dish_row.empty else 100.0
+                            )
+                            st.session_state["favorite_dishes"][selected_match] = {
+                                "ma_mon_an": str(monan_ids.get(selected_match, "")),
+                                "ten_mon_an": selected_match,
+                                "khoi_luong_1_phan": portion,
+                            }
+                            st.rerun()
+                    else:
+                        st.info("Món ăn chưa tồn tại, vui lòng thêm công thức thủ công")
+
+                favorite_rows = []
+                for dish_name, favorite in favorite_dishes.items():
                     dish_info = catalog[catalog["food_name"] == dish_name]
-                    portion = float(dish_info.iloc[0].get("khoi_luong_1_phan", 100.0)) if not dish_info.empty else 100.0
+                    if dish_info.empty:
+                        continue
+                    dish = dish_info.iloc[0]
+                    portion = float(favorite.get("khoi_luong_1_phan", dish.get("khoi_luong_1_phan", 100.0)))
                     favorite_rows.append({
-                        "ma_mon_an": str(monan_ids.get(dish_name, "")),
-                        "ten_mon_an": dish_name,
-                        "khoi_luong_1_phan": portion,
-                        "yeu_thich": dish_name in favorite_dishes,
+                        "Tên món ăn": dish_name,
+                        "Khối lượng 1 phần (g)": portion,
+                        "Calories (kcal)": round(float(dish["calories"]) * portion / 100.0, 1),
                     })
-                if favorite_rows:
-                    favorite_editor = st.data_editor(
-                        pd.DataFrame(favorite_rows),
-                        hide_index=True,
-                        use_container_width=True,
-                        disabled=["ma_mon_an", "ten_mon_an", "khoi_luong_1_phan"],
-                        column_config={
-                            "ma_mon_an": st.column_config.TextColumn("Mã món ăn"),
-                            "ten_mon_an": st.column_config.TextColumn("Tên món ăn"),
-                            "khoi_luong_1_phan": st.column_config.NumberColumn("Khối lượng 1 phần (g)"),
-                            "yeu_thich": st.column_config.CheckboxColumn("Món yêu thích"),
-                        },
-                        key="favorite_dish_editor",
-                    )
-                    st.session_state["favorite_dishes"] = {
-                        row["ten_mon_an"]: {
-                            "ma_mon_an": row["ma_mon_an"],
-                            "ten_mon_an": row["ten_mon_an"],
-                            "khoi_luong_1_phan": row["khoi_luong_1_phan"],
-                        }
-                        for row in favorite_editor.to_dict("records")
-                        if row["yeu_thich"]
-                    }
-                else:
-                    st.info("Chưa có món ăn để thêm vào danh sách yêu thích.")
-                st.caption("Chọn hoặc bỏ chọn ô Món yêu thích; khi bật tùy chọn ở tab Đề xuất, bộ tối ưu sẽ chỉ dùng các món đã chọn.")
+
+                favorites_col, recipe_col = st.columns([1, 1])
+                selected_rows = []
+                selected_favorite = None
+                with favorites_col:
+                    if favorite_rows:
+                        favorite_table = pd.DataFrame(favorite_rows)
+                        favorite_selection = st.dataframe(
+                            favorite_table,
+                            hide_index=True,
+                            use_container_width=True,
+                            on_select="rerun",
+                            selection_mode="single-row",
+                            key="favorite_dish_table",
+                        )
+                        selected_rows = favorite_selection.selection.rows
+                        if selected_rows:
+                            selected_favorite = favorite_rows[selected_rows[0]]["Tên món ăn"]
+                            if st.button("Xóa món khỏi danh sách yêu thích", key="remove_favorite_dish"):
+                                st.session_state["favorite_dishes"].pop(selected_favorite, None)
+                                st.rerun()
+                    else:
+                        st.info("Chưa có món ăn trong danh sách yêu thích.")
+
+                with recipe_col:
+                    st.markdown("###### 📜 Công thức món ăn")
+                    if favorite_rows and selected_rows:
+                        recipe = all_recipes_dict.get(selected_favorite, {})
+                        ingredients = recipe.get("ingredients", [])
+                        if ingredients:
+                            st.caption(
+                                f"**{selected_favorite}** · Công thức cho "
+                                f"{recipe.get('khoi_luong_1_phan', favorite_dishes[selected_favorite].get('khoi_luong_1_phan', 100.0))} g"
+                            )
+                            recipe_df = pd.DataFrame(ingredients)
+                            recipe_columns = [
+                                column for column in
+                                ["ten_nguyen_lieu", "khoi_luong_g", "calories", "protein", "fat", "carb", "fiber"]
+                                if column in recipe_df.columns
+                            ]
+                            st.dataframe(
+                                recipe_df[recipe_columns].rename(columns={
+                                    "ten_nguyen_lieu": "Nguyên liệu",
+                                    "khoi_luong_g": "Khối lượng (g)",
+                                    "calories": "Calories (kcal)",
+                                    "protein": "Protein (g)",
+                                    "fat": "Chất béo (g)",
+                                    "carb": "Carbohydrate (g)",
+                                    "fiber": "Chất xơ (g)",
+                                }),
+                                hide_index=True,
+                                use_container_width=True,
+                            )
+                        else:
+                            st.info("Món ăn này chưa có chi tiết công thức từng nguyên liệu.")
+                    else:
+                        st.caption("Chọn một món trong bảng để xem công thức.")
+
+                st.caption("Bật tùy chọn sử dụng ở tab Đề xuất để tối ưu từ các món yêu thích.")
                 st.markdown("---")
                 
                 # SECTION 1: Chọn món & xem công thức
