@@ -15,6 +15,7 @@ ACTIVITY_LEVELS = {
 # Điều chỉnh năng lượng theo mục tiêu (kcal/ngày)
 DEFICIT_KCAL = 500
 SURPLUS_KCAL = 300
+KCAL_PER_KG_WEIGHT_CHANGE = 7700
 
 # Mức năng lượng tối thiểu an toàn cho người trưởng thành
 MIN_KCAL = {"Nam": 1500, "Nữ": 1200}

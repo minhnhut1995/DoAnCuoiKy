@@ -17,7 +17,13 @@ import sklearn
 from dss.classifier import LABELS, LABELS_VI, load_bundle, predict, probabilities_in_label_order
 from dss.food_data import load_catalog, load_catalog_and_materials, save_recipe_to_csv
 from ml.prepare_food_catalog import build_catalog, classify_catalog
-from dss.nutrition import build_targets, check_age_eligibility, goal_from_weights
+from dss.nutrition import (
+    build_targets,
+    check_age_eligibility,
+    daily_kcal_adjustment_for_duration,
+    goal_from_weights,
+    minimum_safe_duration_weeks,
+)
 from dss.optimizer import filter_foods, solve_menus
 
 SEAFOOD = "Thủy sản và sản phẩm chế biến"
@@ -229,6 +235,82 @@ def case_17_food_catalog_excludes_unused_metadata():
     assert built_catalog.loc[0, "food_type"] == "Nguyên liệu chế biến"
     assert built_catalog.loc[0, "meal_role"] == "Nguyên liệu"
     return "Database và script tạo danh mục lưu nhãn phân loại, không có metadata giá"
+
+
+def case_18_duration_controls_safe_daily_calories():
+    """Lộ trình đáp ứng giới hạn kcal và đổi calories/macro theo số tuần."""
+    activity = PROFILE["activity"]
+    minimum_loss_weeks = minimum_safe_duration_weeks(
+        "Nam", 32, 168, 80, 70, activity
+    )
+    assert minimum_loss_weeks == 22
+    minimum_loss_adjustment = daily_kcal_adjustment_for_duration(
+        80, 70, minimum_loss_weeks
+    )
+    assert abs(minimum_loss_adjustment) <= 500
+    assert abs(daily_kcal_adjustment_for_duration(80, 70, minimum_loss_weeks - 1)) > 500
+
+    shorter_target = build_targets(
+        "Nam", 32, 168, 80, activity, "Giảm cân",
+        daily_kcal_adjustment=minimum_loss_adjustment,
+    )
+    longer_adjustment = daily_kcal_adjustment_for_duration(
+        80, 70, minimum_loss_weeks * 2
+    )
+    longer_target = build_targets(
+        "Nam", 32, 168, 80, activity, "Giảm cân",
+        daily_kcal_adjustment=longer_adjustment,
+    )
+    assert longer_target["kcal"] > shorter_target["kcal"]
+    assert longer_target["protein_min"] > shorter_target["protein_min"]
+    assert longer_target["fat_min"] > shorter_target["fat_min"]
+
+    minimum_gain_weeks = minimum_safe_duration_weeks(
+        "Nam", 32, 168, 80, 85, activity
+    )
+    assert minimum_gain_weeks == 19
+    assert daily_kcal_adjustment_for_duration(80, 85, minimum_gain_weeks) <= 300
+
+    assert minimum_safe_duration_weeks(
+        "Nữ", 65, 150, 45, 40, "Ít vận động (dân văn phòng, ít tập thể thao)"
+    ) is None
+    return "Calories và đa lượng được tính theo thời gian trong giới hạn năng lượng"
+
+
+def case_19_short_ui_duration_is_automatically_extended():
+    """Giao diện tự tăng thời lượng ngắn và cập nhật mục tiêu dinh dưỡng."""
+    from streamlit.testing.v1 import AppTest
+
+    profile = {
+        "Age": 32,
+        "Gender": "Nam",
+        "Height_cm": 168.0,
+        "Weight": 76.5,
+        "waist": 88.0,
+        "hip": 100.0,
+        "activity": PROFILE["activity"],
+    }
+    at = AppTest.from_file(os.path.join(ROOT, "app.py"))
+    at.session_state["profile"] = profile
+    at.session_state["target_weight"] = 70.0
+    at.session_state["target_weight_input"] = 70.0
+    at.session_state["target_duration_weeks"] = 1
+    at.run()
+
+    minimum_weeks = minimum_safe_duration_weeks(
+        "Nam", 32, 168.0, 76.5, 70.0, PROFILE["activity"]
+    )
+    assert minimum_weeks is not None
+    assert at.session_state["target_duration_weeks"] == minimum_weeks
+    assert any("Đã tự điều chỉnh" in warning.value for warning in at.warning)
+    adjustment = daily_kcal_adjustment_for_duration(76.5, 70.0, minimum_weeks)
+    expected = build_targets(
+        "Nam", 32, 168.0, 76.5, PROFILE["activity"], "Giảm cân",
+        daily_kcal_adjustment=adjustment,
+    )
+    assert at.session_state["targets"]["kcal"] == expected["kcal"]
+    assert at.session_state["targets"]["protein_min"] == expected["protein_min"]
+    return "Giao diện tự điều chỉnh số tuần và cập nhật calories/đa lượng"
 
 
 def case_12_custom_recipe_is_saved_to_csv_database():
@@ -486,7 +568,9 @@ CASES = [case_1_menu_matches_energy_target, case_2_exclude_seafood, case_3_goal_
          case_13_favorites_support_persistent_crud, case_14_deleting_favorite_clears_row_selection,
          case_15_deleting_new_recipe_removes_linked_details,
          case_16_food_materials_and_dishes_are_classified,
-         case_17_food_catalog_excludes_unused_metadata]
+         case_17_food_catalog_excludes_unused_metadata,
+         case_18_duration_controls_safe_daily_calories,
+         case_19_short_ui_duration_is_automatically_extended]
 
 
 def test_all():

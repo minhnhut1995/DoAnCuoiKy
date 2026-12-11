@@ -97,7 +97,7 @@ Nếu chưa huấn luyện mô hình, ứng dụng vẫn chạy: chức năng 1 
 
 Ở mục 1, kết quả dự đoán và BMI hiển thị cùng mục tiêu dinh dưỡng. Ở mục 2, đặt ràng buộc, chọn số bữa chính (1–4), chọn ưu tiên và bấm Tối ưu thực đơn để xem các phương án 3–4 món; mỗi phương án luôn có đúng một món chính cho mỗi bữa đã chọn, còn các món khác có thể là món phụ hoặc giải khát. Tab Danh mục món ăn gồm Món Ăn để thêm món có sẵn từ dropdown vào `Favorite.csv`, xem công thức, chỉnh sửa tên/khối lượng phần ăn hoặc xóa món khỏi Favorite và công thức liên kết; bảng và công thức được đọc trực tiếp từ CSV. Tab Công thức mới dùng để tạo món riêng, lưu vào `Favorite.csv` và công thức vào `ChiTietCongThuc.csv`. `Favorite.csv` có cùng cấu trúc cột với `MonAn.csv`, nhưng mã món dùng định dạng `FAV-000001` để phân biệt. Tên món tạo mới không được trùng với món trong `MonAn.csv`. Dữ liệu được lưu dùng chung trong danh mục ứng dụng; thư mục dữ liệu cần có quyền ghi. Bật tùy chọn sử dụng món yêu thích để tối ưu từ các món trong danh sách yêu thích. Nếu danh mục món ăn không đạt mục tiêu chất xơ trong giới hạn 3–4 món, ứng dụng sẽ cảnh báo và hiển thị phương án dự phòng cùng lượng chất xơ thực tế. Chọn ngày và bấm “Thêm thực đơn vào lịch trình” để lưu phương án trực tiếp. Ở mục 3, chọn ngày cụ thể để xem lịch trình và chi tiết dinh dưỡng.
 
-Khi nhập cân nặng mục tiêu ở mục 1, hệ thống tự hiển thị mục tiêu giảm cân, duy trì hoặc tăng cân bên cạnh ô nhập. Bấm “Xác nhận mục tiêu” để lưu lựa chọn; cân nặng và mục tiêu được giữ lại khi chuyển sang các chức năng khác. Biểu đồ xác suất hiển thị đủ 7 nhãn theo thứ tự classifier: thiếu cân, bình thường, thừa cân mức I/II và béo phì loại I/II/III.
+Ở mục 1, nhập cân nặng mục tiêu, ngày bắt đầu và thời gian lộ trình (tối thiểu 1 tuần); hệ thống tự hiển thị mục tiêu giảm cân, duy trì hoặc tăng cân. Nếu số tuần ngắn hơn mức tối thiểu ước tính theo giới hạn năng lượng của ứng dụng, hệ thống cảnh báo và tự nâng thời lượng lên mức đó. Calories và các ngưỡng đa lượng được tính lại theo lượng thay đổi cân nặng chia cho thời gian lộ trình. Bấm “Xác nhận mục tiêu” để lưu cân nặng và mục tiêu. Các thiết lập ngày bắt đầu và thời gian lộ trình được giữ trong phiên làm việc và dữ liệu JSON xuất/nhập. Biểu đồ xác suất hiển thị đủ 7 nhãn theo thứ tự classifier: thiếu cân, bình thường, thừa cân mức I/II và béo phì loại I/II/III.
 
 ## 7. Responsible DSS
 
@@ -110,6 +110,16 @@ Thực đơn tối ưu theo một ngày, chưa chia theo sáng, trưa, tối và
 ## 9. Tài liệu tham khảo
 
 Mifflin, M. D., et al. (1990). A new predictive equation for resting energy expenditure in healthy individuals. American Journal of Clinical Nutrition, 51(2), 241–247.
+
+Giới hạn thâm hụt 500 kcal/ngày và dư 300 kcal/ngày là cấu hình của ứng dụng, không phải kê đơn y tế cá nhân. NHS khuyến nghị giảm cân từ từ khoảng 0,5–1 kg/tuần; MedlinePlus mô tả tăng cân từ từ bằng cách bổ sung khoảng 300–500 kcal/ngày. Hệ thống dùng 7.700 kcal/kg như quy đổi tĩnh xấp xỉ để phân bổ mục tiêu cân nặng theo số tuần; cân nặng thực tế không thay đổi tuyến tính, nên kết quả chỉ để tham khảo.
+
+National Health Service. Lose weight. https://www.nhs.uk/better-health/lose-weight/
+
+MedlinePlus. Weight gain diet. https://medlineplus.gov/ency/patientinstructions/000104.htm
+
+Wishnofsky, M. (1958). Caloric equivalents of gained or lost weight. The American Journal of Clinical Nutrition, 6(5), 542–546. https://doi.org/10.1093/ajcn/6.5.542
+
+National Institute of Diabetes and Digestive and Kidney Diseases. Body Weight Planner. https://www.niddk.nih.gov/health-information/weight-management/body-weight-planner
 
 Institute of Medicine (2005). Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids. Washington, DC: The National Academies Press.
 

@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """Tính BMI, BMR, TDEE, mục tiêu năng lượng và chỉ tiêu dinh dưỡng."""
+import math
+
 try:
     from . import config as C
 except (ImportError, ValueError):
@@ -40,7 +42,53 @@ def bmr_mifflin(sex: str, weight_kg: float, height_cm: float, age: int) -> float
     return base + 5 if is_male else base - 161
 
 
-def build_targets(sex, age, height_cm, weight_kg, activity_label, goal) -> dict:
+def minimum_safe_duration_weeks(
+    sex, age, height_cm, current_weight, target_weight, activity_label
+):
+    """Estimate minimum weeks under configured daily calorie-change limits."""
+    weight_change = float(target_weight) - float(current_weight)
+    if abs(weight_change) < 0.5:
+        return 1
+
+    is_male = str(sex).strip().lower() in ["nam", "male", "m"]
+    sex_key = "Nam" if is_male else "Nữ"
+    tdee = bmr_mifflin(sex_key, current_weight, height_cm, age)
+    activity_factor = C.ACTIVITY_LEVELS.get(activity_label, 1.375) if C else 1.375
+    tdee *= activity_factor
+    calorie_floor = C.MIN_KCAL.get(sex_key, 1200) if C else (1500 if is_male else 1200)
+
+    if weight_change < 0:
+        configured_limit = getattr(C, "DEFICIT_KCAL", 500) if C else 500
+        daily_change_limit = min(configured_limit, tdee - calorie_floor)
+    else:
+        daily_change_limit = getattr(C, "SURPLUS_KCAL", 300) if C else 300
+    if daily_change_limit <= 0:
+        return None
+
+    kcal_per_kg = getattr(C, "KCAL_PER_KG_WEIGHT_CHANGE", 7700) if C else 7700
+    return max(1, math.ceil(abs(weight_change) * kcal_per_kg / (daily_change_limit * 7)))
+
+
+def daily_kcal_adjustment_for_duration(current_weight, target_weight, duration_weeks):
+    """Estimate daily kcal adjustment using the target weight change and duration."""
+    if duration_weeks < 1:
+        raise ValueError("Thời gian lộ trình phải tối thiểu 1 tuần.")
+    weight_change = float(target_weight) - float(current_weight)
+    if abs(weight_change) < 0.5:
+        return 0.0
+    kcal_per_kg = getattr(C, "KCAL_PER_KG_WEIGHT_CHANGE", 7700) if C else 7700
+    return weight_change * kcal_per_kg / (int(duration_weeks) * 7)
+
+
+def build_targets(
+    sex,
+    age,
+    height_cm,
+    weight_kg,
+    activity_label,
+    goal,
+    daily_kcal_adjustment=None,
+) -> dict:
     """Trả về nhu cầu năng lượng và chỉ tiêu đa lượng (gam/ngày) cho mục tiêu đã chọn."""
     is_male = str(sex).strip().lower() in ["nam", "male", "m"]
     sex_key = "Nam" if is_male else "Nữ"
@@ -49,11 +97,15 @@ def build_targets(sex, age, height_cm, weight_kg, activity_label, goal) -> dict:
     act_factor = C.ACTIVITY_LEVELS.get(activity_label, 1.375) if C else 1.375
     tdee = bmr * act_factor
 
-    adjust = {
-        "Duy trì cân nặng": 0,
-        "Giảm cân": -getattr(C, "DEFICIT_KCAL", 500),
-        "Tăng cân": getattr(C, "SURPLUS_KCAL", 300)
-    }.get(goal, 0)
+    adjust = (
+        daily_kcal_adjustment
+        if daily_kcal_adjustment is not None
+        else {
+            "Duy trì cân nặng": 0,
+            "Giảm cân": -getattr(C, "DEFICIT_KCAL", 500),
+            "Tăng cân": getattr(C, "SURPLUS_KCAL", 300)
+        }.get(goal, 0)
+    )
     
     raw_kcal = tdee + adjust
     floor = C.MIN_KCAL.get(sex_key, 1200) if C else (1500 if is_male else 1200)

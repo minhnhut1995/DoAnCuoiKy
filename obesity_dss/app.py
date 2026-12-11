@@ -14,7 +14,15 @@ try:
         save_recipe_to_csv,
         update_favorite_in_csv,
     )
-    from dss.nutrition import bmi, bmi_category, build_targets, check_age_eligibility, goal_from_weights
+    from dss.nutrition import (
+        bmi,
+        bmi_category,
+        build_targets,
+        check_age_eligibility,
+        daily_kcal_adjustment_for_duration,
+        goal_from_weights,
+        minimum_safe_duration_weeks,
+    )
     from dss.classifier import load_bundle, predict, probabilities_in_label_order, risk_factors
     from dss.optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
 except ImportError:
@@ -26,7 +34,15 @@ except ImportError:
         save_recipe_to_csv,
         update_favorite_in_csv,
     )
-    from nutrition import bmi, bmi_category, build_targets, check_age_eligibility, goal_from_weights
+    from nutrition import (
+        bmi,
+        bmi_category,
+        build_targets,
+        check_age_eligibility,
+        daily_kcal_adjustment_for_duration,
+        goal_from_weights,
+        minimum_safe_duration_weeks,
+    )
     from classifier import load_bundle, predict, probabilities_in_label_order, risk_factors
     from optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
 
@@ -119,6 +135,9 @@ st.session_state.setdefault(
     "target_weight_input",
     float(st.session_state["target_weight"] or DEFAULT_PROFILE["Weight"]),
 )
+st.session_state.setdefault("target_start_date", date.today())
+st.session_state.setdefault("target_duration_weeks", 1)
+st.session_state.setdefault("target_duration_warning", None)
 st.session_state.setdefault("excluded_material_names", [])
 st.session_state.setdefault("excluded_dish_names", [])
 
@@ -159,6 +178,19 @@ def process_profile_submission(p_dict):
         float(pr.get("Weight", 76.5)),
         float(st.session_state["target_weight"]),
     )
+    minimum_weeks = minimum_safe_duration_weeks(
+        pr.get("Gender", "Nam"),
+        pr.get("Age", 32),
+        pr.get("Height_cm", 168.0),
+        float(pr.get("Weight", 76.5)),
+        float(st.session_state["target_weight"]),
+        pr.get("activity", "Vận động nhẹ (tập 1-3 ngày/tuần)"),
+    )
+    duration_weeks = int(st.session_state["target_duration_weeks"])
+    if minimum_weeks is not None and duration_weeks < minimum_weeks:
+        duration_weeks = minimum_weeks
+        st.session_state["target_duration_weeks"] = minimum_weeks
+        st.session_state["target_duration_warning"] = minimum_weeks
     eligible, _ = check_age_eligibility(int(pr.get("Age", 32)))
     
     ml_user = {
@@ -197,7 +229,25 @@ def process_profile_submission(p_dict):
     }
     
     if eligible:
-        t = build_targets(pr.get("Gender", "Nam"), pr.get("Age", 32), h_cm, w_kg, pr.get("activity", "Vận động nhẹ (tập 1-3 ngày/tuần)"), st.session_state["goal"])
+        activity = pr.get("activity", "Vận động nhẹ (tập 1-3 ngày/tuần)")
+        daily_kcal_adjustment = (
+            daily_kcal_adjustment_for_duration(
+                w_kg,
+                float(st.session_state["target_weight"]),
+                duration_weeks,
+            )
+            if minimum_weeks is not None
+            else 0
+        )
+        t = build_targets(
+            pr.get("Gender", "Nam"),
+            pr.get("Age", 32),
+            h_cm,
+            w_kg,
+            activity,
+            st.session_state["goal"],
+            daily_kcal_adjustment=daily_kcal_adjustment,
+        )
         st.session_state["targets"] = t
     else:
         st.session_state["targets"] = None
@@ -342,10 +392,21 @@ if st.session_state["profile"] is None:
                 if imported.get("target_weight") is not None:
                     st.session_state["target_weight"] = float(imported["target_weight"])
                     st.session_state["target_weight_input"] = float(imported["target_weight"])
+                if imported.get("target_start_date"):
+                    st.session_state["target_start_date"] = date.fromisoformat(
+                        str(imported["target_start_date"])
+                    )
+                if imported.get("target_duration_weeks") is not None:
+                    duration_weeks = int(imported["target_duration_weeks"])
+                    if duration_weeks < 1:
+                        raise ValueError("Thời gian lộ trình phải từ 1 tuần trở lên.")
+                    st.session_state["target_duration_weeks"] = duration_weeks
                 if "excluded_material_names" in imported:
                     st.session_state["excluded_material_names"] = imported["excluded_material_names"]
                 if "excluded_dish_names" in imported:
                     st.session_state["excluded_dish_names"] = imported["excluded_dish_names"]
+                if st.session_state["profile"] is not None:
+                    process_profile_submission(st.session_state["profile"])
                 st.success("🎉 Khôi phục dữ liệu cá nhân thành công!")
                 st.rerun()
             except Exception as e:
@@ -394,6 +455,8 @@ else:
             "custom_dishes": st.session_state["custom_dishes"],
             "favorite_dishes": st.session_state["favorite_dishes"],
             "target_weight": st.session_state["target_weight"],
+            "target_start_date": st.session_state["target_start_date"].isoformat(),
+            "target_duration_weeks": st.session_state["target_duration_weeks"],
             "excluded_material_names": st.session_state["excluded_material_names"],
             "excluded_dish_names": st.session_state["excluded_dish_names"],
         }
@@ -421,10 +484,21 @@ else:
                 if imp.get("target_weight") is not None:
                     st.session_state["target_weight"] = float(imp["target_weight"])
                     st.session_state["target_weight_input"] = float(imp["target_weight"])
+                if imp.get("target_start_date"):
+                    st.session_state["target_start_date"] = date.fromisoformat(
+                        str(imp["target_start_date"])
+                    )
+                if imp.get("target_duration_weeks") is not None:
+                    duration_weeks = int(imp["target_duration_weeks"])
+                    if duration_weeks < 1:
+                        raise ValueError("Thời gian lộ trình phải từ 1 tuần trở lên.")
+                    st.session_state["target_duration_weeks"] = duration_weeks
                 if "excluded_material_names" in imp:
                     st.session_state["excluded_material_names"] = imp["excluded_material_names"]
                 if "excluded_dish_names" in imp:
                     st.session_state["excluded_dish_names"] = imp["excluded_dish_names"]
+                if st.session_state["profile"] is not None:
+                    process_profile_submission(st.session_state["profile"])
                 st.success("🎉 Khôi phục dữ liệu thành công!")
                 st.rerun()
             except Exception as e:
@@ -434,6 +508,15 @@ else:
     st.sidebar.markdown("**Thành viên Nhóm 9**")
     for name, mssv in MEMBERS:
         st.sidebar.markdown(f"- {name} – {mssv}")
+
+    duration_warning = st.session_state.get("target_duration_warning")
+    if duration_warning is not None:
+        st.warning(
+            f"Thời gian lộ trình ngắn hơn mức an toàn tối thiểu ước tính "
+            f"({duration_warning} tuần). Đã tự điều chỉnh lên {duration_warning} tuần "
+            "để tính calories và các chất dinh dưỡng hằng ngày."
+        )
+        st.session_state["target_duration_warning"] = None
 
     # CHỨC NĂNG 1
     if not eligible:
@@ -450,7 +533,7 @@ else:
 
         st.markdown("---")
         st.subheader("⚙️ Thiết lập mục tiêu dinh dưỡng")
-        c_w, c_g = st.columns(2)
+        c_w, c_g, c_start, c_duration = st.columns(4)
         with c_w:
             weight_goal = st.number_input(
                 "Cân nặng để tính mục tiêu (kg)",
@@ -462,12 +545,72 @@ else:
         suggested_goal = goal_from_weights(float(pr.get("Weight", 76.5)), float(weight_goal))
         with c_g:
             st.metric("Mục tiêu được xác định", suggested_goal)
-        if st.button("✅ Xác nhận mục tiêu", type="primary"):
+        current_weight = float(pr.get("Weight", 76.5))
+        target_weight = float(weight_goal)
+        activity = pr.get("activity", "Vận động nhẹ (tập 1-3 ngày/tuần)")
+        minimum_weeks = minimum_safe_duration_weeks(
+            pr.get("Gender", "Nam"),
+            pr.get("Age", 32),
+            pr.get("Height_cm", 168.0),
+            current_weight,
+            target_weight,
+            activity,
+        )
+        duration_adjusted = False
+        if minimum_weeks is not None:
+            requested_weeks = int(st.session_state["target_duration_weeks"])
+            if requested_weeks < minimum_weeks:
+                st.session_state["target_duration_weeks"] = minimum_weeks
+                duration_adjusted = True
+        with c_start:
+            st.date_input(
+                "Thời gian bắt đầu",
+                key="target_start_date",
+            )
+        with c_duration:
+            st.number_input(
+                "Thời gian lộ trình (tuần)",
+                min_value=1,
+                max_value=max(
+                    1000,
+                    minimum_weeks or 1000,
+                    int(st.session_state["target_duration_weeks"]),
+                ),
+                step=1,
+                key="target_duration_weeks",
+            )
+        if duration_adjusted:
+            st.warning(
+                f"Thời gian lộ trình ngắn hơn mức an toàn tối thiểu ước tính "
+                f"({minimum_weeks} tuần). Đã tự điều chỉnh và dùng {minimum_weeks} tuần "
+                "để tính calories và các chất dinh dưỡng hằng ngày."
+            )
+        if minimum_weeks is None:
+            st.error(
+                "Không thể lập lộ trình giảm cân an toàn với mục tiêu hiện tại vì "
+                "TDEE không cao hơn mức năng lượng tối thiểu cho phép."
+            )
+        duration_weeks = int(st.session_state["target_duration_weeks"])
+        daily_kcal_adjustment = (
+            daily_kcal_adjustment_for_duration(
+                current_weight, target_weight, duration_weeks
+            )
+            if minimum_weeks is not None
+            else 0
+        )
+        if st.button(
+            "✅ Xác nhận mục tiêu",
+            type="primary",
+            disabled=minimum_weeks is None,
+        ):
             st.session_state["target_weight"] = float(weight_goal)
             st.session_state["goal"] = suggested_goal
             st.session_state["menu_result"] = None
             st.session_state["approved_plan"] = None
-            st.success(f"Đã xác nhận: **{suggested_goal}** với cân nặng mục tiêu **{weight_goal:.1f} kg**.")
+            st.success(
+                f"Đã xác nhận: **{suggested_goal}** với cân nặng mục tiêu "
+                f"**{weight_goal:.1f} kg** trong **{duration_weeks} tuần**."
+            )
             st.rerun()
 
         goal = st.session_state["goal"]
@@ -475,13 +618,19 @@ else:
             pr.get("Gender", "Nam"),
             pr.get("Age", 32),
             pr.get("Height_cm", 168.0),
-            float(st.session_state["target_weight"] or weight_goal),
-            pr.get("activity", "Vận động nhẹ (tập 1-3 ngày/tuần)"),
+            current_weight,
+            activity,
             goal,
+            daily_kcal_adjustment=daily_kcal_adjustment,
         )
         st.session_state["targets"] = t
 
         st.markdown("##### Năng lượng & Vi/Đa lượng mục tiêu hằng ngày")
+        st.caption(
+            "Calories và đa lượng được ước tính theo mức thay đổi cân nặng trong "
+            f"{duration_weeks} tuần; dùng quy đổi tĩnh xấp xỉ 7.700 kcal/kg, "
+            "không thay thế tư vấn chuyên gia."
+        )
         c1, c2, c3 = st.columns(3)
         c1.metric("BMR", f"{t['bmr']} kcal")
         c2.metric("TDEE", f"{t['tdee']} kcal")
