@@ -7,13 +7,13 @@ import streamlit as st
 try:
     from dss import config as C
     from dss.food_data import load_catalog_and_materials
-    from dss.nutrition import bmi, bmi_category, build_targets, check_eligibility
+    from dss.nutrition import bmi, bmi_category, build_targets, check_age_eligibility
     from dss.classifier import load_bundle, predict, risk_factors
     from dss.optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
 except ImportError:
     import config as C
     from food_data import load_catalog_and_materials
-    from nutrition import bmi, bmi_category, build_targets, check_eligibility
+    from nutrition import bmi, bmi_category, build_targets, check_age_eligibility
     from classifier import load_bundle, predict, risk_factors
     from optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
 
@@ -100,14 +100,9 @@ def get_current_catalog():
 def process_profile_submission(p_dict):
     if not isinstance(p_dict, dict):
         return
-    st.session_state["profile"] = p_dict
-    pr = p_dict
-    eligible, eligibility_message = check_eligibility(
-        int(pr.get("Age", 32)),
-        pregnant=bool(pr.get("pregnant", False)),
-        condition=bool(pr.get("condition", False)),
-    )
-    st.session_state["eligibility"] = (eligible, eligibility_message)
+    pr = {key: value for key, value in p_dict.items() if key in DEFAULT_PROFILE}
+    st.session_state["profile"] = pr
+    eligible, _ = check_age_eligibility(int(pr.get("Age", 32)))
     
     ml_user = {
         "Age": pr.get("Age", 32),
@@ -221,8 +216,6 @@ if st.session_state["profile"] is None:
                 waist = st.number_input("Vòng eo (cm)", 50.0, 150.0, float(p["waist"]), 0.5)
                 hip = st.number_input("Vòng mông (cm)", 60.0, 160.0, float(p["hip"]), 0.5)
                 activity = st.selectbox("Mức độ vận động", list(C.ACTIVITY_LEVELS.keys()), index=1)
-                pregnant = st.checkbox("Đang mang thai", disabled=gender != "Nữ")
-                condition = st.checkbox("Có bệnh lý cần chế độ ăn riêng")
             with c2:
                 st.subheader("2. Thói quen sinh hoạt")
                 fcvc_lbl = st.radio("Tần suất ăn rau xanh", list(FCVC_OPTS.keys()), index=1, horizontal=True)
@@ -243,7 +236,6 @@ if st.session_state["profile"] is None:
         if submitted:
             new_profile = {
                 "Age": age, "Gender": gender, "Height_cm": height, "Weight": weight, "waist": waist, "hip": hip,
-                "pregnant": bool(pregnant and gender == "Nữ"), "condition": condition,
                 "activity": activity, "FCVC": FCVC_OPTS[fcvc_lbl], "NCP": ncp, "CH2O": CH2O_OPTS[ch2o_lbl],
                 "FAF": FAF_OPTS[faf_lbl], "TUE": TUE_OPTS[tue_lbl], "FAVC": yn(favc), "CAEC": CAEC_OPTS[caec_lbl],
                 "CALC": CAEC_OPTS[calc_lbl], "SMOKE": yn(smoke), "SCC": yn(scc), "MTRANS": MTRANS_OPTS[mtrans_lbl],
@@ -274,13 +266,8 @@ if st.session_state["profile"] is None:
 
 else:
     st.sidebar.title("🥗 Menu Chức Năng")
-    eligible, eligibility_message = st.session_state.get(
-        "eligibility",
-        check_eligibility(
-            int(st.session_state["profile"].get("Age", 32)),
-            pregnant=bool(st.session_state["profile"].get("pregnant", False)),
-            condition=bool(st.session_state["profile"].get("condition", False)),
-        ),
+    eligible, eligibility_message = check_age_eligibility(
+        int(st.session_state["profile"].get("Age", 32))
     )
     if eligible:
         page = st.sidebar.radio(

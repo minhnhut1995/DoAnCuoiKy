@@ -24,7 +24,7 @@ Hệ thống hỗ trợ người trưởng thành khỏe mạnh lựa chọn ch�
 
 ## 2. Người dùng và phạm vi
 
-Đối tượng là người trưởng thành từ 18 đến 65 tuổi, khỏe mạnh, không mang thai và không mắc bệnh tim mạch hay chuyển hóa cần chế độ riêng. Hệ thống không đưa ra chế độ cho trẻ em, phụ nữ mang thai, người bệnh, hay người cần điều trị y khoa.
+Đối tượng là người trưởng thành từ 18 đến 65 tuổi.
 
 Kết quả của hệ thống chỉ mang tính tham khảo để hỗ trợ lựa chọn chế độ ăn, không thay thế chẩn đoán của bác sĩ hoặc tư vấn của chuyên gia dinh dưỡng.
 
@@ -91,7 +91,7 @@ Nếu chưa huấn luyện mô hình, ứng dụng vẫn chạy: chức năng 1 
 
 ## 6. Hướng dẫn sử dụng nhanh
 
-Khi khảo sát, khai báo tình trạng mang thai hoặc bệnh lý cần chế độ ăn riêng để hệ thống không đưa ra mục tiêu/thực đơn ngoài phạm vi hỗ trợ. Ở mục 1, kết quả dự đoán và BMI hiển thị cùng mục tiêu dinh dưỡng. Ở mục 2, đặt ràng buộc, chọn ưu tiên và bấm Tối ưu thực đơn, sau đó so sánh các phương án, phê duyệt một phương án và thêm vào lịch trình. Ở mục 3, xem lịch trình theo ngày và chi tiết từng ngày, đồng thời tra cứu danh mục dinh dưỡng.
+Ở mục 1, kết quả dự đoán và BMI hiển thị cùng mục tiêu dinh dưỡng. Ở mục 2, đặt ràng buộc, chọn ưu tiên và bấm Tối ưu thực đơn, sau đó so sánh các phương án, phê duyệt một phương án và thêm vào lịch trình. Ở mục 3, xem lịch trình theo ngày và chi tiết từng ngày, đồng thời tra cứu danh mục dinh dưỡng.
 
 ## 7. Responsible DSS
 

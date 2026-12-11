@@ -14,7 +14,7 @@ sys.path.insert(0, ROOT)
 import sklearn
 from dss.classifier import LABELS, load_bundle, predict
 from dss.food_data import load_catalog, load_catalog_and_materials
-from dss.nutrition import build_targets, check_eligibility
+from dss.nutrition import build_targets, check_age_eligibility
 from dss.optimizer import filter_foods, solve_menus
 
 SEAFOOD = "Thủy sản và sản phẩm chế biến"
@@ -59,12 +59,12 @@ def case_3_goal_changes_menu():
     return f"Giảm: {lose['kcal']} kcal | Tăng: {gain['kcal']} kcal"
 
 
-def case_4_eligibility():
-    """Đối tượng ngoài phạm vi đồ án không được đề xuất chế độ ăn."""
-    assert not check_eligibility(30, pregnant=True, condition=False)[0]
-    assert not check_eligibility(30, pregnant=False, condition=True)[0]
-    assert check_eligibility(30, pregnant=False, condition=False)[0]
-    return "Mang thai / bệnh lý bị chặn"
+def case_4_age_eligibility():
+    """Chỉ độ tuổi ngoài phạm vi đồ án bị chặn."""
+    assert not check_age_eligibility(17)[0]
+    assert check_age_eligibility(30)[0]
+    assert not check_age_eligibility(66)[0]
+    return "Độ tuổi ngoài phạm vi bị chặn"
 
 
 def case_5_fiber_and_cholesterol_respected():
@@ -125,7 +125,7 @@ def case_8_numeric_model_labels_are_translated():
 
 
 CASES = [case_1_menu_matches_energy_target, case_2_exclude_seafood, case_3_goal_changes_menu,
-         case_4_eligibility, case_5_fiber_and_cholesterol_respected, case_6_recipe_group_exclusion,
+         case_4_age_eligibility, case_5_fiber_and_cholesterol_respected, case_6_recipe_group_exclusion,
          case_7_incompatible_model_falls_back, case_8_numeric_model_labels_are_translated]
 
 

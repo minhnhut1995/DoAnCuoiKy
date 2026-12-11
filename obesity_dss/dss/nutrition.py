@@ -86,15 +86,11 @@ def build_targets(sex, age, height_cm, weight_kg, activity_label, goal) -> dict:
     }
 
 
-def check_eligibility(age: int, pregnant: bool = False, condition: bool = False):
-    """Kiểm tra đối tượng sử dụng hệ thống khuyến nghị dinh dưỡng."""
+def check_age_eligibility(age: int):
+    """Kiểm tra độ tuổi được hỗ trợ."""
     age_min = getattr(C, "AGE_MIN", 18) if C else 18
     age_max = getattr(C, "AGE_MAX", 65) if C else 65
 
     if age < age_min or age > age_max:
         return False, f"Hệ thống chỉ hỗ trợ người từ {age_min} đến {age_max} tuổi."
-    if pregnant:
-        return False, "Phụ nữ mang thai cần chế độ riêng do bác sĩ/chuyên gia dinh dưỡng chỉ định."
-    if condition:
-        return False, "Người có bệnh lý cần chế độ ăn riêng cần tham khảo bác sĩ hoặc chuyên gia dinh dưỡng."
     return True, "Đủ điều kiện áp dụng hệ thống."
