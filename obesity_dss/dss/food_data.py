@@ -93,7 +93,7 @@ def load_recipes(raw_materials=None):
                 ma = r_mon["ma_mon_an"]
                 ten = r_mon["ten_mon_an"]
                 kl = float(r_mon.get("khoi_luong_1_phan", 100.0))
-                items = df_ct[df_ct["ma_mon_an"] == ma]
+                items = df_ct[df_ct["ma_mon_an"].astype(str) == str(ma)]
                 ing_list = []
                 for _, r_item in items.iterrows():
                     iname = r_item["ten_nguyen_lieu"]
@@ -120,6 +120,130 @@ def load_recipes(raw_materials=None):
             ) from exc
             
     return recipes_dict, df_mon
+
+
+def _write_csv_updates(updates):
+    original_contents = {}
+    temporary_paths = {}
+    replaced_paths = []
+    try:
+        for path, frame in updates.items():
+            with open(path, "rb") as source:
+                original_contents[path] = source.read()
+            fd, temp_path = tempfile.mkstemp(
+                prefix=".favorite-", suffix=".csv", dir=os.path.dirname(path) or "."
+            )
+            temporary_paths[path] = temp_path
+            with os.fdopen(fd, "w", encoding="utf-8-sig", newline="") as output:
+                frame.to_csv(output, index=False)
+        for path, temp_path in temporary_paths.items():
+            os.replace(temp_path, path)
+            replaced_paths.append(path)
+    except OSError:
+        for path in replaced_paths:
+            fd, restore_path = tempfile.mkstemp(
+                prefix=".favorite-restore-", suffix=".csv", dir=os.path.dirname(path) or "."
+            )
+            with os.fdopen(fd, "wb") as backup:
+                backup.write(original_contents[path])
+            os.replace(restore_path, path)
+        raise
+    finally:
+        for temp_path in temporary_paths.values():
+            if os.path.exists(temp_path):
+                os.unlink(temp_path)
+
+
+def _next_favorite_id(favorites):
+    numbers = pd.to_numeric(
+        favorites["ma_mon_an"].astype(str).str.extract(r"^FAV-(\d+)$")[0],
+        errors="coerce",
+    )
+    return f"FAV-{(int(numbers.max()) if numbers.notna().any() else 0) + 1:06d}"
+
+
+def add_existing_dish_to_favorites(
+    dish_id, favorite_path=None, mon_an_path=None, recipe_path=None
+):
+    """Copy an existing MonAn row and its recipe into Favorite with a distinct ID."""
+    favorite_path = favorite_path or (C.FAVORITE_PATH if C else "Favorite.csv")
+    mon_an_path = mon_an_path or (C.MON_AN_PATH if C else "MonAn.csv")
+    recipe_path = recipe_path or (C.CONG_THUC_PATH if C else "ChiTietCongThuc.csv")
+    dishes = pd.read_csv(mon_an_path, encoding="utf-8-sig")
+    favorites = pd.read_csv(favorite_path, encoding="utf-8-sig")
+    recipes = pd.read_csv(recipe_path, encoding="utf-8-sig")
+    if list(favorites.columns) != list(dishes.columns):
+        raise ValueError("Favorite.csv phải có cùng cấu trúc cột với MonAn.csv.")
+
+    source_rows = dishes[dishes["ma_mon_an"].astype(str) == str(dish_id)]
+    if source_rows.empty:
+        raise ValueError(f"Không tìm thấy món ăn có mã '{dish_id}' trong MonAn.")
+    source = source_rows.iloc[0].copy()
+    name = str(source["ten_mon_an"]).strip()
+    existing_names = favorites["ten_mon_an"].astype(str).str.strip().str.casefold()
+    if name.casefold() in set(existing_names):
+        raise ValueError(f"Món ăn '{name}' đã có trong Favorite.")
+
+    source_recipe = recipes[recipes["ma_mon_an"].astype(str) == str(dish_id)]
+    if source_recipe.empty:
+        raise ValueError(f"Không tìm thấy công thức chi tiết cho món '{name}'.")
+    favorite_id = _next_favorite_id(favorites)
+    source["ma_mon_an"] = favorite_id
+    favorites = pd.concat([favorites, source.to_frame().T], ignore_index=True)
+    source_recipe = source_recipe.copy()
+    source_recipe["ma_mon_an"] = favorite_id
+    recipes = pd.concat([recipes, source_recipe], ignore_index=True)
+    _write_csv_updates({favorite_path: favorites, recipe_path: recipes})
+    return favorite_id
+
+
+def update_favorite_in_csv(
+    favorite_id, dish_name, portion_g, favorite_path=None, mon_an_path=None
+):
+    """Update a Favorite dish's name and portion, without changing its recipe."""
+    favorite_path = favorite_path or (C.FAVORITE_PATH if C else "Favorite.csv")
+    mon_an_path = mon_an_path or (C.MON_AN_PATH if C else "MonAn.csv")
+    name = str(dish_name).strip()
+    portion = float(portion_g)
+    if not name:
+        raise ValueError("Tên món ăn không được để trống.")
+    if portion <= 0:
+        raise ValueError("Khối lượng món ăn phải lớn hơn 0.")
+
+    favorites = pd.read_csv(favorite_path, encoding="utf-8-sig")
+    dishes = pd.read_csv(mon_an_path, encoding="utf-8-sig")
+    selected = favorites["ma_mon_an"].astype(str) == str(favorite_id)
+    if not selected.any():
+        raise ValueError(f"Không tìm thấy món có mã '{favorite_id}' trong Favorite.")
+    current_name = str(favorites.loc[selected, "ten_mon_an"].iloc[0]).strip()
+    if (
+        name.casefold() != current_name.casefold()
+        and name.casefold() in set(dishes["ten_mon_an"].astype(str).str.strip().str.casefold())
+    ):
+        raise ValueError(f"Tên món '{name}' đã tồn tại trong MonAn.")
+    other_favorites = favorites.loc[~selected, "ten_mon_an"].astype(str).str.strip().str.casefold()
+    if name.casefold() in set(other_favorites):
+        raise ValueError(f"Tên món '{name}' đã tồn tại trong Favorite.")
+
+    favorites.loc[selected, "ten_mon_an"] = name
+    favorites.loc[selected, "khoi_luong_1_phan"] = portion
+    _write_csv_updates({favorite_path: favorites})
+
+
+def delete_favorite_from_csv(favorite_id, favorite_path=None, recipe_path=None):
+    """Delete a Favorite row and all recipe rows linked to its Favorite ID."""
+    favorite_path = favorite_path or (C.FAVORITE_PATH if C else "Favorite.csv")
+    recipe_path = recipe_path or (C.CONG_THUC_PATH if C else "ChiTietCongThuc.csv")
+    favorites = pd.read_csv(favorite_path, encoding="utf-8-sig")
+    recipes = pd.read_csv(recipe_path, encoding="utf-8-sig")
+    selected = favorites["ma_mon_an"].astype(str) == str(favorite_id)
+    if not selected.any():
+        raise ValueError(f"Không tìm thấy món có mã '{favorite_id}' trong Favorite.")
+    favorites = favorites.loc[~selected].reset_index(drop=True)
+    recipes = recipes.loc[
+        recipes["ma_mon_an"].astype(str) != str(favorite_id)
+    ].reset_index(drop=True)
+    _write_csv_updates({favorite_path: favorites, recipe_path: recipes})
 
 
 def save_recipe_to_csv(
@@ -155,11 +279,7 @@ def save_recipe_to_csv(
         ingredient_ids[str(row["ten_nguyen_lieu"])] = int(row["ma_nguyen_lieu"])
     max_ingredient_id = pd.to_numeric(recipes["ma_nguyen_lieu"], errors="coerce").max()
     next_ingredient_id = int(max_ingredient_id) if pd.notna(max_ingredient_id) else 0
-    favorite_id_numbers = pd.to_numeric(
-        favorites["ma_mon_an"].astype(str).str.extract(r"^FAV-(\d+)$")[0],
-        errors="coerce",
-    )
-    next_dish_id = f"FAV-{(int(favorite_id_numbers.max()) if favorite_id_numbers.notna().any() else 0) + 1:06d}"
+    next_dish_id = _next_favorite_id(favorites)
 
     recipe_rows = []
     seen_ingredients = set()
@@ -191,38 +311,13 @@ def save_recipe_to_csv(
     ], ignore_index=True)
     recipes = pd.concat([recipes, pd.DataFrame(recipe_rows, columns=recipes.columns)], ignore_index=True)
 
-    original_contents = {}
-    for path in (favorite_path, recipe_path):
-        with open(path, "rb") as source:
-            original_contents[path] = source.read()
-    temporary_paths = {}
-    replaced_paths = []
-    try:
-        for path, frame in ((favorite_path, favorites), (recipe_path, recipes)):
-            fd, temp_path = tempfile.mkstemp(prefix=".recipe-", suffix=".csv", dir=os.path.dirname(path) or ".")
-            temporary_paths[path] = temp_path
-            with os.fdopen(fd, "w", encoding="utf-8-sig", newline="") as output:
-                frame.to_csv(output, index=False)
-        for path, temp_path in temporary_paths.items():
-            os.replace(temp_path, path)
-            replaced_paths.append(path)
-        return next_dish_id
-    except OSError:
-        for path in replaced_paths:
-            fd, restore_path = tempfile.mkstemp(prefix=".recipe-restore-", suffix=".csv", dir=os.path.dirname(path) or ".")
-            with os.fdopen(fd, "wb") as backup:
-                backup.write(original_contents[path])
-            os.replace(restore_path, path)
-        raise
-    finally:
-        for temp_path in temporary_paths.values():
-            if os.path.exists(temp_path):
-                os.unlink(temp_path)
+    _write_csv_updates({favorite_path: favorites, recipe_path: recipes})
+    return next_dish_id
 
 
 def load_catalog_and_materials(data_dir: str = None):
     """
-    Đọc và kết hợp dữ liệu từ 3 file 3NF: MonAn.csv, ChiTietCongThuc.csv và food_materials.csv.
+    Đọc và kết hợp MonAn.csv, Favorite.csv, ChiTietCongThuc.csv và food_materials.csv.
     Trả về 4-tuple: (combined_catalog, raw_materials, recipes_dict, df_mon).
     """
     raw_materials = load_catalog()
@@ -243,7 +338,7 @@ def load_catalog_and_materials(data_dir: str = None):
                 ten_mon = row_mon["ten_mon_an"]
                 kl_1_phan = float(row_mon.get("khoi_luong_1_phan", 100.0))
                 
-                recipe_items = df_ct[df_ct["ma_mon_an"] == ma_mon]
+                recipe_items = df_ct[df_ct["ma_mon_an"].astype(str) == str(ma_mon)]
                 
                 cal, prot, fat, carb, fib, chol = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
                 main_ing_g = -1.0

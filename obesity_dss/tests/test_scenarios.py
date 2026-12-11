@@ -228,11 +228,71 @@ def case_12_custom_recipe_is_saved_to_csv_database():
     return "Món được ghi vào Favorite với mã riêng và công thức liên kết chính xác"
 
 
+def case_13_favorites_support_persistent_crud():
+    """Món MonAn được sao chép, cập nhật, và xóa trực tiếp khỏi Favorite."""
+    from dss.config import CONG_THUC_PATH, FAVORITE_PATH, MON_AN_PATH
+    from dss.food_data import (
+        add_existing_dish_to_favorites,
+        delete_favorite_from_csv,
+        update_favorite_in_csv,
+    )
+
+    with tempfile.TemporaryDirectory() as data_dir:
+        mon_an_path = os.path.join(data_dir, "MonAn.csv")
+        favorite_path = os.path.join(data_dir, "Favorite.csv")
+        recipe_path = os.path.join(data_dir, "ChiTietCongThuc.csv")
+        shutil.copyfile(MON_AN_PATH, mon_an_path)
+        shutil.copyfile(FAVORITE_PATH, favorite_path)
+        shutil.copyfile(CONG_THUC_PATH, recipe_path)
+        dishes_before = pd.read_csv(mon_an_path, encoding="utf-8-sig")
+        source = dishes_before.iloc[0]
+
+        favorite_id = add_existing_dish_to_favorites(
+            source["ma_mon_an"],
+            favorite_path=favorite_path,
+            mon_an_path=mon_an_path,
+            recipe_path=recipe_path,
+        )
+        favorites = pd.read_csv(favorite_path, encoding="utf-8-sig")
+        recipes = pd.read_csv(recipe_path, encoding="utf-8-sig")
+        favorite_recipe = recipes[recipes["ma_mon_an"].astype(str) == favorite_id]
+        source_recipe = recipes[
+            recipes["ma_mon_an"].astype(str) == str(source["ma_mon_an"])
+        ]
+        assert favorite_id.startswith("FAV-")
+        assert favorites.iloc[0]["ten_mon_an"] == source["ten_mon_an"]
+        assert len(favorite_recipe) == len(source_recipe) > 0
+        assert len(pd.read_csv(mon_an_path, encoding="utf-8-sig")) == len(dishes_before)
+
+        updated_name = "Món yêu thích đã sửa"
+        update_favorite_in_csv(
+            favorite_id,
+            updated_name,
+            250,
+            favorite_path=favorite_path,
+            mon_an_path=mon_an_path,
+        )
+        favorites = pd.read_csv(favorite_path, encoding="utf-8-sig")
+        updated = favorites[favorites["ma_mon_an"].astype(str) == favorite_id].iloc[0]
+        assert updated["ten_mon_an"] == updated_name
+        assert float(updated["khoi_luong_1_phan"]) == 250
+
+        delete_favorite_from_csv(
+            favorite_id, favorite_path=favorite_path, recipe_path=recipe_path
+        )
+        favorites = pd.read_csv(favorite_path, encoding="utf-8-sig")
+        recipes = pd.read_csv(recipe_path, encoding="utf-8-sig")
+        assert favorite_id not in favorites["ma_mon_an"].astype(str).tolist()
+        assert favorite_id not in recipes["ma_mon_an"].astype(str).tolist()
+    return "Favorite thêm/sửa/xóa trực tiếp; MonAn không thay đổi"
+
+
 CASES = [case_1_menu_matches_energy_target, case_2_exclude_seafood, case_3_goal_changes_menu,
          case_4_age_eligibility, case_5_fiber_and_cholesterol_respected, case_6_recipe_group_exclusion,
          case_7_incompatible_model_falls_back, case_8_numeric_model_labels_are_translated,
          case_9_target_weight_goal, case_10_probability_chart_uses_seven_classifier_labels,
-         case_11_dish_menu_has_three_or_four_items, case_12_custom_recipe_is_saved_to_csv_database]
+         case_11_dish_menu_has_three_or_four_items, case_12_custom_recipe_is_saved_to_csv_database,
+         case_13_favorites_support_persistent_crud]
 
 
 def test_all():

@@ -6,13 +6,25 @@ import streamlit as st
 
 try:
     from dss import config as C
-    from dss.food_data import load_catalog_and_materials, save_recipe_to_csv
+    from dss.food_data import (
+        add_existing_dish_to_favorites,
+        delete_favorite_from_csv,
+        load_catalog_and_materials,
+        save_recipe_to_csv,
+        update_favorite_in_csv,
+    )
     from dss.nutrition import bmi, bmi_category, build_targets, check_age_eligibility, goal_from_weights
     from dss.classifier import load_bundle, predict, probabilities_in_label_order, risk_factors
     from dss.optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
 except ImportError:
     import config as C
-    from food_data import load_catalog_and_materials, save_recipe_to_csv
+    from food_data import (
+        add_existing_dish_to_favorites,
+        delete_favorite_from_csv,
+        load_catalog_and_materials,
+        save_recipe_to_csv,
+        update_favorite_in_csv,
+    )
     from nutrition import bmi, bmi_category, build_targets, check_age_eligibility, goal_from_weights
     from classifier import load_bundle, predict, probabilities_in_label_order, risk_factors
     from optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
@@ -33,7 +45,7 @@ MEMBERS = [
 
 WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
 
-### ---------------------------------------------------------\n### TẢI DỮ LIỆU CSDL (3NF: MonAn + ChiTietCongThuc + food_materials)\n### ---------------------------------------------------------\
+### ---------------------------------------------------------\n### TẢI DỮ LIỆU CSDL (MonAn + Favorite + ChiTietCongThuc + food_materials)\n### ---------------------------------------------------------\
 @st.cache_data
 def get_catalog_and_materials_cached():
     return load_catalog_and_materials()
@@ -44,6 +56,21 @@ def get_models():
 
 base_catalog, raw_materials, recipes_dict, df_mon = get_catalog_and_materials_cached()
 bundle = get_models()
+favorite_database_mask = (
+    df_mon["ma_mon_an"].astype(str).str.startswith("FAV-")
+    if not df_mon.empty and "ma_mon_an" in df_mon.columns
+    else pd.Series(False, index=df_mon.index)
+)
+favorite_database = {}
+if not df_mon.empty and {"ma_mon_an", "ten_mon_an", "khoi_luong_1_phan"}.issubset(df_mon.columns):
+    favorite_database = {
+        str(row["ma_mon_an"]): {
+            "ma_mon_an": str(row["ma_mon_an"]),
+            "ten_mon_an": row["ten_mon_an"],
+            "khoi_luong_1_phan": float(row["khoi_luong_1_phan"]),
+        }
+        for _, row in df_mon.loc[favorite_database_mask].iterrows()
+    }
 
 ### ---------------------------------------------------------\n### DEFAULTS & SESSION STATE\n### ---------------------------------------------------------\n
 DEFAULT_PROFILE = {
@@ -82,18 +109,10 @@ st.session_state.setdefault("menu_result", None)
 st.session_state.setdefault("schedule", {})
 st.session_state.setdefault("approved_plan", None)
 st.session_state.setdefault("custom_dishes", {})  # Lưu trữ các món ăn cá nhân hóa do người dùng tự thêm
-favorite_database = {}
-if not df_mon.empty and {"ma_mon_an", "ten_mon_an", "khoi_luong_1_phan"}.issubset(df_mon.columns):
-    favorite_rows_from_db = df_mon[df_mon["ma_mon_an"].astype(str).str.startswith("FAV-")]
-    favorite_database = {
-        row["ten_mon_an"]: {
-            "ma_mon_an": str(row["ma_mon_an"]),
-            "ten_mon_an": row["ten_mon_an"],
-            "khoi_luong_1_phan": float(row["khoi_luong_1_phan"]),
-        }
-        for _, row in favorite_rows_from_db.iterrows()
-    }
-st.session_state.setdefault("favorite_dishes", favorite_database)
+st.session_state.setdefault("favorite_dishes", {})
+st.session_state["favorite_dishes"] = {
+    item["ten_mon_an"]: item for item in favorite_database.values()
+}
 st.session_state.setdefault("target_weight", None)
 st.session_state.setdefault(
     "target_weight_input",
@@ -468,17 +487,23 @@ else:
         tab_opt, tab_cat = st.tabs(["🧩 Đề xuất thực đơn", "🥗 Danh mục món ăn"])
         
         # Tách món có sẵn khỏi món tự tạo trong Favorite.csv.
-        favorite_database_mask = (
-            df_mon["ma_mon_an"].astype(str).str.startswith("FAV-")
-            if not df_mon.empty and "ma_mon_an" in df_mon.columns
-            else pd.Series(dtype=bool)
-        )
         monan_names = (
             sorted(df_mon.loc[~favorite_database_mask, "ten_mon_an"].tolist())
             if not df_mon.empty and "ten_mon_an" in df_mon.columns else []
         )
         custom_dishes_dict = st.session_state.get("custom_dishes", {})
-        favorite_dishes = st.session_state.get("favorite_dishes", {})
+        favorite_database = (
+            df_mon.loc[favorite_database_mask]
+            if not df_mon.empty else pd.DataFrame(columns=["ma_mon_an", "ten_mon_an", "khoi_luong_1_phan"])
+        )
+        favorite_dishes = {
+            str(row["ten_mon_an"]): {
+                "ma_mon_an": str(row["ma_mon_an"]),
+                "ten_mon_an": str(row["ten_mon_an"]),
+                "khoi_luong_1_phan": float(row["khoi_luong_1_phan"]),
+            }
+            for _, row in favorite_database.iterrows()
+        }
         all_dish_options = sorted(list(set(
             monan_names + list(favorite_dishes) + list(custom_dishes_dict.keys())
         )))
@@ -621,9 +646,12 @@ else:
                 with title_col:
                     st.markdown("###### ⭐ Danh sách món yêu thích")
                 with search_col:
+                    favorite_pick_options = [
+                        name for name in monan_names if name not in favorite_dishes
+                    ]
                     favorite_pick = st.selectbox(
                         "Tìm món ăn trong MonAn",
-                        monan_names,
+                        favorite_pick_options,
                         key="favorite_dish_search",
                         label_visibility="collapsed",
                         index=None,
@@ -631,39 +659,41 @@ else:
                         accept_new_options=True,
                     )
 
-                monan_ids = {}
-                if not df_mon.empty:
-                    monan_ids = dict(zip(
-                        df_mon.loc[~favorite_database_mask, "ten_mon_an"],
-                        df_mon.loc[~favorite_database_mask, "ma_mon_an"],
-                    ))
                 if favorite_pick:
                     if favorite_pick not in monan_names:
                         st.info("Món ăn chưa tồn tại, vui lòng thêm công thức thủ công")
                     elif st.button("⭐ Thêm vào yêu thích", key="add_favorite_dish"):
-                        dish_row = catalog[catalog["food_name"] == favorite_pick]
-                        portion = (
-                            float(dish_row.iloc[0].get("khoi_luong_1_phan", 100.0))
-                            if not dish_row.empty else 100.0
-                        )
-                        st.session_state["favorite_dishes"][favorite_pick] = {
-                            "ma_mon_an": str(monan_ids.get(favorite_pick, "")),
-                            "ten_mon_an": favorite_pick,
-                            "khoi_luong_1_phan": portion,
-                        }
-                        st.rerun()
+                        try:
+                            source_id = df_mon.loc[
+                                (~favorite_database_mask)
+                                & (df_mon["ten_mon_an"] == favorite_pick),
+                                "ma_mon_an",
+                            ].iloc[0]
+                            add_existing_dish_to_favorites(source_id)
+                        except (IndexError, OSError, ValueError) as exc:
+                            st.error(f"Không thể thêm món vào Favorite: {exc}")
+                        else:
+                            get_catalog_and_materials_cached.clear()
+                            st.rerun()
 
                 favorite_rows = []
-                for dish_name, favorite in favorite_dishes.items():
+                for _, favorite in favorite_database.iterrows():
+                    dish_name = str(favorite["ten_mon_an"])
                     dish_info = catalog[catalog["food_name"] == dish_name]
-                    if dish_info.empty:
-                        continue
-                    dish = dish_info.iloc[0]
-                    portion = float(favorite.get("khoi_luong_1_phan", dish.get("khoi_luong_1_phan", 100.0)))
+                    portion = float(favorite.get("khoi_luong_1_phan", 100.0))
+                    dish = dish_info.iloc[0] if not dish_info.empty else {}
+                    recipe = all_recipes_dict.get(dish_name, {})
+                    calories_per_100g = float(dish.get("calories", 0.0))
                     favorite_rows.append({
+                        "Mã món ăn": str(favorite["ma_mon_an"]),
                         "Tên món ăn": dish_name,
                         "Khối lượng 1 phần (g)": portion,
-                        "Calories (kcal)": round(float(dish["calories"]) * portion / 100.0, 1),
+                        "Calories (kcal)": round(
+                            calories_per_100g * portion / 100.0
+                            if calories_per_100g else
+                            sum(float(item.get("calories", 0.0)) for item in recipe.get("ingredients", [])),
+                            1,
+                        ),
                     })
 
                 favorites_col, recipe_col = st.columns([1, 1])
@@ -671,7 +701,14 @@ else:
                 selected_favorite = None
                 with favorites_col:
                     favorite_table = pd.DataFrame(
-                        favorite_rows,
+                        [
+                            {
+                                "Tên món ăn": row["Tên món ăn"],
+                                "Khối lượng 1 phần (g)": row["Khối lượng 1 phần (g)"],
+                                "Calories (kcal)": row["Calories (kcal)"],
+                            }
+                            for row in favorite_rows
+                        ],
                         columns=["Tên món ăn", "Khối lượng 1 phần (g)", "Calories (kcal)"],
                     )
                     favorite_selection = st.dataframe(
@@ -684,10 +721,43 @@ else:
                     )
                     selected_rows = favorite_selection.selection.rows
                     if selected_rows:
-                        selected_favorite = favorite_rows[selected_rows[0]]["Tên món ăn"]
+                        selected_record = favorite_rows[selected_rows[0]]
+                        selected_favorite = selected_record["Tên món ăn"]
                         if st.button("Xóa món khỏi danh sách yêu thích", key="remove_favorite_dish"):
-                            st.session_state["favorite_dishes"].pop(selected_favorite, None)
-                            st.rerun()
+                            try:
+                                delete_favorite_from_csv(selected_record["Mã món ăn"])
+                            except (OSError, ValueError) as exc:
+                                st.error(f"Không thể xóa món khỏi Favorite: {exc}")
+                            else:
+                                get_catalog_and_materials_cached.clear()
+                                st.rerun()
+
+                        with st.form(f"edit_favorite_{selected_record['Mã món ăn']}"):
+                            edited_name = st.text_input(
+                                "Tên món ăn",
+                                value=selected_record["Tên món ăn"],
+                                key=f"favorite_name_{selected_record['Mã món ăn']}",
+                            )
+                            edited_portion = st.number_input(
+                                "Khối lượng 1 phần (g)",
+                                min_value=1.0,
+                                max_value=10000.0,
+                                value=float(selected_record["Khối lượng 1 phần (g)"]),
+                                step=5.0,
+                                key=f"favorite_portion_{selected_record['Mã món ăn']}",
+                            )
+                            if st.form_submit_button("Lưu thay đổi"):
+                                try:
+                                    update_favorite_in_csv(
+                                        selected_record["Mã món ăn"],
+                                        edited_name,
+                                        edited_portion,
+                                    )
+                                except (OSError, ValueError) as exc:
+                                    st.error(f"Không thể cập nhật món trong Favorite: {exc}")
+                                else:
+                                    get_catalog_and_materials_cached.clear()
+                                    st.rerun()
 
                 with recipe_col:
                     st.markdown("###### 📜 Công thức món ăn")
