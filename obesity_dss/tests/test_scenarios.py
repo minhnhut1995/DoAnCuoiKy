@@ -4,10 +4,15 @@ Các trường hợp thử nghiệm: chứng minh hệ thống thay đổi khuy�
 Chạy:  python -m tests.test_scenarios   (hoặc: pytest tests/)
 Yêu cầu: đã cài pulp và đã chạy ml/prepare_food_catalog.py
 """
-import os, sys
+import json
+import os
+import sys
+import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+import sklearn
+from dss.classifier import LABELS, load_bundle, predict
 from dss.food_data import load_catalog, load_catalog_and_materials
 from dss.nutrition import build_targets, check_eligibility
 from dss.optimizer import filter_foods, solve_menus
@@ -87,8 +92,41 @@ def case_6_recipe_group_exclusion():
     return "Loại trừ nhóm áp dụng cho cả nguyên liệu và món ăn"
 
 
+def case_7_incompatible_model_falls_back():
+    """Model không tương thích phải trả về fallback thay vì làm app dừng."""
+    with tempfile.TemporaryDirectory() as models_dir:
+        for filename in ("model_full.joblib", "model_no_hw.joblib"):
+            with open(os.path.join(models_dir, filename), "wb"):
+                pass
+        with open(os.path.join(models_dir, "meta.json"), "w", encoding="utf-8") as meta_file:
+            json.dump({"sklearn_version": "0.0.0"}, meta_file)
+
+        assert load_bundle(models_dir) is None
+
+        with open(os.path.join(models_dir, "meta.json"), "w", encoding="utf-8") as meta_file:
+            json.dump({"sklearn_version": sklearn.__version__}, meta_file)
+        assert load_bundle(models_dir) is None
+    return "Model không tương thích/hỏng không làm app dừng"
+
+
+def case_8_numeric_model_labels_are_translated():
+    """Nhãn số của mô hình đã huấn luyện phải đổi thành nhãn phân loại."""
+    class FixedProbabilityModel:
+        classes_ = list(range(len(LABELS)))
+
+        def predict_proba(self, features):
+            return [[1.0] + [0.0] * (len(LABELS) - 1)]
+
+    model = FixedProbabilityModel()
+    result = predict({"full": model, "no_hw": model}, {})
+    assert result["label"] == LABELS[0]
+    assert result["label_vi"] == "Thiếu cân"
+    return "Nhãn số được chuyển thành nhãn tiếng Việt"
+
+
 CASES = [case_1_menu_matches_energy_target, case_2_exclude_seafood, case_3_goal_changes_menu,
-         case_4_eligibility, case_5_fiber_and_cholesterol_respected, case_6_recipe_group_exclusion]
+         case_4_eligibility, case_5_fiber_and_cholesterol_respected, case_6_recipe_group_exclusion,
+         case_7_incompatible_model_falls_back, case_8_numeric_model_labels_are_translated]
 
 
 def test_all():

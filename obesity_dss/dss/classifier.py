@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 """Dự đoán mức độ béo phì bằng mô hình ML và phân tích yếu tố nguy cơ từ thói quen sinh hoạt."""
 import json
+import logging
 import os
 import numpy as np
 import pandas as pd
 import joblib
+import sklearn
 
 try:
     from . import config as C
@@ -72,11 +74,33 @@ def load_bundle(models_dir: str = None):
     with open(meta_p, "r", encoding="utf-8") as f:
         meta_data = json.load(f)
 
-    return {
-        "full": joblib.load(full_p),
-        "no_hw": joblib.load(nohw_p),
-        "meta": meta_data,
-    }
+    model_version = meta_data.get("sklearn_version")
+    if model_version and model_version != sklearn.__version__:
+        logging.warning(
+            "Skipping incompatible obesity model: it was saved with scikit-learn %s, "
+            "but the current version is %s.",
+            model_version,
+            sklearn.__version__,
+        )
+        return None
+
+    try:
+        return {
+            "full": joblib.load(full_p),
+            "no_hw": joblib.load(nohw_p),
+            "meta": meta_data,
+        }
+    except Exception:
+        logging.exception(
+            "Could not load obesity model artifacts; continuing without ML predictions."
+        )
+        return None
+
+
+def _normalize_label(label):
+    if isinstance(label, (int, np.integer)) and 0 <= int(label) < len(LABELS):
+        return LABELS[int(label)]
+    return label
 
 
 def predict(bundle, u: dict):
@@ -92,7 +116,9 @@ def predict(bundle, u: dict):
     classes_full = list(getattr(full_model, "classes_", LABELS))
     
     # Áp dụng map xác suất theo tên lớp chuẩn xác của scikit-learn
-    full_proba_map = {c: float(p) for c, p in zip(classes_full, proba_full)}
+    full_proba_map = {
+        _normalize_label(c): float(p) for c, p in zip(classes_full, proba_full)
+    }
     best_class = max(full_proba_map, key=full_proba_map.get)
     best_conf = full_proba_map[best_class]
     
@@ -102,7 +128,9 @@ def predict(bundle, u: dict):
     proba_nohw = nohw_model.predict_proba(X_nohw)[0]
     classes_nohw = list(getattr(nohw_model, "classes_", LABELS))
     
-    nohw_proba_map = {c: float(p) for c, p in zip(classes_nohw, proba_nohw)}
+    nohw_proba_map = {
+        _normalize_label(c): float(p) for c, p in zip(classes_nohw, proba_nohw)
+    }
     best_nohw_class = max(nohw_proba_map, key=nohw_proba_map.get)
     best_nohw_conf = nohw_proba_map[best_nohw_class]
 

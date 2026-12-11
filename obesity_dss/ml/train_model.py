@@ -24,6 +24,7 @@ import warnings
 import joblib
 import numpy as np
 import pandas as pd
+import sklearn
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.inspection import permutation_importance
@@ -169,6 +170,7 @@ def main():
         "best_full": best[full_name],
         "best_no_hw": best[nohw_name],
         "n_samples": int(len(df)),
+        "sklearn_version": sklearn.__version__,
         "note": "Bộ dữ liệu có phần lớn bản ghi tổng hợp (synthetic); kết quả chỉ mang tính tham khảo.",
     }
     json.dump(meta, open(os.path.join(args.models_dir, "meta.json"), "w", encoding="utf-8"),

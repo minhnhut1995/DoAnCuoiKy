@@ -20,5 +20,6 @@
   "best_full": "Random Forest",
   "best_no_hw": "Random Forest",
   "n_samples": 2087,
+  "sklearn_version": "1.9.1",
   "note": "Bộ dữ liệu có phần lớn bản ghi tổng hợp (synthetic); kết quả chỉ mang tính tham khảo."
 }
