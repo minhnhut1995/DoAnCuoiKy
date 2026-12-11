@@ -6,14 +6,16 @@ Yêu cầu: đã cài pulp và đã chạy ml/prepare_food_catalog.py
 """
 import json
 import os
+import shutil
 import sys
 import tempfile
+import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 import sklearn
 from dss.classifier import LABELS, LABELS_VI, load_bundle, predict, probabilities_in_label_order
-from dss.food_data import load_catalog, load_catalog_and_materials
+from dss.food_data import load_catalog, load_catalog_and_materials, save_recipe_to_csv
 from dss.nutrition import build_targets, check_age_eligibility, goal_from_weights
 from dss.optimizer import filter_foods, solve_menus
 
@@ -160,12 +162,55 @@ def case_11_dish_menu_has_three_or_four_items():
         assert result["alternatives"][0]["totals"]["fiber"] < targets("Giảm cân")["fiber_min"]
     return f"{len(items)} món; cảnh báo chất xơ: {bool(result.get('warnings'))}"
 
+def case_12_custom_recipe_is_saved_to_csv_database():
+    """Món mới và nguyên liệu mới được lưu vào hai bảng CSV với ID liên kết."""
+    from dss.config import CONG_THUC_PATH, MON_AN_PATH
+
+    with tempfile.TemporaryDirectory() as data_dir:
+        mon_an_path = os.path.join(data_dir, "MonAn.csv")
+        recipe_path = os.path.join(data_dir, "ChiTietCongThuc.csv")
+        shutil.copyfile(MON_AN_PATH, mon_an_path)
+        shutil.copyfile(CONG_THUC_PATH, recipe_path)
+        original_recipes = pd.read_csv(recipe_path, encoding="utf-8-sig")
+        previous_max_ingredient_id = original_recipes["ma_nguyen_lieu"].max()
+
+        dish_id = save_recipe_to_csv(
+            "Món thử nghiệm",
+            200,
+            [
+                {"ten_nguyen_lieu": "Cá hồi", "khoi_luong_g": 125},
+                {"ten_nguyen_lieu": "Bánh phở", "khoi_luong_g": 75},
+            ],
+            mon_an_path=mon_an_path,
+            recipe_path=recipe_path,
+        )
+        dishes = pd.read_csv(mon_an_path, encoding="utf-8-sig")
+        recipes = pd.read_csv(recipe_path, encoding="utf-8-sig")
+        saved_recipe = recipes[recipes["ma_mon_an"] == dish_id]
+        assert dishes.iloc[-1]["ten_mon_an"] == "Món thử nghiệm"
+        assert len(saved_recipe) == 2
+        assert saved_recipe.loc[saved_recipe["ten_nguyen_lieu"] == "Cá hồi", "ma_nguyen_lieu"].iloc[0] > previous_max_ingredient_id
+        assert saved_recipe.loc[saved_recipe["ten_nguyen_lieu"] == "Bánh phở", "ma_nguyen_lieu"].iloc[0] == 8
+        try:
+            save_recipe_to_csv(
+                "Món thử nghiệm",
+                200,
+                [{"ten_nguyen_lieu": "Cá hồi", "khoi_luong_g": 200}],
+                mon_an_path=mon_an_path,
+                recipe_path=recipe_path,
+            )
+        except ValueError as exc:
+            assert "đã tồn tại" in str(exc)
+        else:
+            raise AssertionError("Không được lưu trùng tên món ăn")
+    return "Món và công thức được ghi vào CSV với mã nguyên liệu hợp lệ"
+
 
 CASES = [case_1_menu_matches_energy_target, case_2_exclude_seafood, case_3_goal_changes_menu,
          case_4_age_eligibility, case_5_fiber_and_cholesterol_respected, case_6_recipe_group_exclusion,
          case_7_incompatible_model_falls_back, case_8_numeric_model_labels_are_translated,
          case_9_target_weight_goal, case_10_probability_chart_uses_seven_classifier_labels,
-         case_11_dish_menu_has_three_or_four_items]
+         case_11_dish_menu_has_three_or_four_items, case_12_custom_recipe_is_saved_to_csv_database]
 
 
 def test_all():

@@ -6,13 +6,13 @@ import streamlit as st
 
 try:
     from dss import config as C
-    from dss.food_data import load_catalog_and_materials
+    from dss.food_data import load_catalog_and_materials, save_recipe_to_csv
     from dss.nutrition import bmi, bmi_category, build_targets, check_age_eligibility, goal_from_weights
     from dss.classifier import load_bundle, predict, probabilities_in_label_order, risk_factors
     from dss.optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
 except ImportError:
     import config as C
-    from food_data import load_catalog_and_materials
+    from food_data import load_catalog_and_materials, save_recipe_to_csv
     from nutrition import bmi, bmi_category, build_targets, check_age_eligibility, goal_from_weights
     from classifier import load_bundle, predict, probabilities_in_label_order, risk_factors
     from optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
@@ -454,10 +454,7 @@ else:
         t = st.session_state.get("targets") or build_targets(pr.get("Gender", "Nam"), pr.get("Age", 32), pr.get("Height_cm", 168.0), pr.get("Weight", 76.5), pr.get("activity", "Vận động nhẹ (tập 1-3 ngày/tuần)"), st.session_state["goal"])
         st.markdown("## 🍽️ Tối Ưu Thực Đơn Theo Ngày")
 
-        tab_opt, tab_cat = st.tabs(["🧩 Đề xuất thực đơn", "🥗 Tra cứu Danh mục Món ăn & Nguyên liệu"])
-        
-        # Lấy danh sách nhóm thực phẩm từ food_materials.csv
-        mat_groups = sorted(raw_materials["source_group"].unique().tolist()) if not raw_materials.empty and "source_group" in raw_materials.columns else []
+        tab_opt, tab_cat = st.tabs(["🧩 Đề xuất thực đơn", "🥗 Danh mục món ăn"])
         
         # Lấy danh sách tên món ăn từ MonAn.csv và món ăn cá nhân hóa
         monan_names = sorted(df_mon["ten_mon_an"].tolist()) if not df_mon.empty and "ten_mon_an" in df_mon.columns else []
@@ -595,69 +592,42 @@ else:
                                         st.dataframe(ingredients_df, hide_index=True, use_container_width=True)
 
         with tab_cat:
-            st.subheader("📖 Tra cứu & Quản lý Danh mục Dinh dưỡng")
-            subtab_mat, subtab_dish = st.tabs(["🥦 Nguyên liệu (food_materials)", "🍲 Món Ăn (MonAn & Cá nhân hóa)"])
-            
-            # BẢNG 1: NGUYÊN LIỆU (food_materials)
-            with subtab_mat:
-                st.markdown("##### 🥦 Danh mục Nguyên liệu Thực phẩm (`food_materials.csv`)")
-                c_grp, c_src = st.columns([1, 2])
-                with c_grp:
-                    sel_mat_grp = st.selectbox("Lọc theo loại thực phẩm:", ["Tất cả"] + mat_groups)
-                
-                filtered_mats = raw_materials if sel_mat_grp == "Tất cả" else raw_materials[raw_materials["source_group"] == sel_mat_grp]
-                display_mat_cols = ["food_name", "source_group", "category", "calories", "protein", "fat", "carbohydrates", "fiber", "cholesterol"]
-                avail_mat_cols = [c for c in display_mat_cols if c in filtered_mats.columns]
-                st.dataframe(filtered_mats[avail_mat_cols], hide_index=True, use_container_width=True)
+            dish_tab, recipe_tab = st.tabs(["🍲 Món Ăn", "🧑‍🍳 Công thức mới"])
 
-            # BẢNG 2: MÓN ĂN (MonAn & Cá nhân hóa)
-            with subtab_dish:
-                st.markdown("##### 🍲 Danh mục Món Ăn & Công Thức Chế Biến (`MonAn.csv` + Cá nhân hóa)")
+            with dish_tab:
+                st.markdown("##### 🍲 Danh mục Món Ăn")
                 title_col, search_col = st.columns([1, 1])
                 with title_col:
                     st.markdown("###### ⭐ Danh sách món yêu thích")
                 with search_col:
-                    favorite_search = st.text_input(
+                    favorite_pick = st.selectbox(
                         "Tìm món ăn trong MonAn",
-                        placeholder="Nhập tên món ăn...",
+                        monan_names,
                         key="favorite_dish_search",
                         label_visibility="collapsed",
+                        index=None,
+                        placeholder="Nhập tên món ăn để tìm...",
+                        accept_new_options=True,
                     )
 
                 monan_ids = {}
                 if not df_mon.empty:
                     monan_ids = dict(zip(df_mon["ten_mon_an"], df_mon["ma_mon_an"]))
-                matching_dishes = []
-                if favorite_search.strip():
-                    if not df_mon.empty:
-                        matching_dishes = sorted(
-                            df_mon.loc[
-                                df_mon["ten_mon_an"].astype(str).str.contains(
-                                    favorite_search.strip(), case=False, regex=False, na=False
-                                ),
-                                "ten_mon_an",
-                            ].dropna().unique().tolist()
-                        )
-                    if matching_dishes:
-                        selected_match = st.selectbox(
-                            "Món ăn tìm thấy",
-                            matching_dishes,
-                            key="favorite_dish_search_match",
-                        )
-                        if st.button("⭐ Thêm vào Món yêu thích", key="add_favorite_dish"):
-                            dish_row = catalog[catalog["food_name"] == selected_match]
-                            portion = (
-                                float(dish_row.iloc[0].get("khoi_luong_1_phan", 100.0))
-                                if not dish_row.empty else 100.0
-                            )
-                            st.session_state["favorite_dishes"][selected_match] = {
-                                "ma_mon_an": str(monan_ids.get(selected_match, "")),
-                                "ten_mon_an": selected_match,
-                                "khoi_luong_1_phan": portion,
-                            }
-                            st.rerun()
-                    else:
+                if favorite_pick:
+                    if favorite_pick not in monan_names:
                         st.info("Món ăn chưa tồn tại, vui lòng thêm công thức thủ công")
+                    elif st.button("⭐ Thêm vào yêu thích", key="add_favorite_dish"):
+                        dish_row = catalog[catalog["food_name"] == favorite_pick]
+                        portion = (
+                            float(dish_row.iloc[0].get("khoi_luong_1_phan", 100.0))
+                            if not dish_row.empty else 100.0
+                        )
+                        st.session_state["favorite_dishes"][favorite_pick] = {
+                            "ma_mon_an": str(monan_ids.get(favorite_pick, "")),
+                            "ten_mon_an": favorite_pick,
+                            "khoi_luong_1_phan": portion,
+                        }
+                        st.rerun()
 
                 favorite_rows = []
                 for dish_name, favorite in favorite_dishes.items():
@@ -676,28 +646,28 @@ else:
                 selected_rows = []
                 selected_favorite = None
                 with favorites_col:
-                    if favorite_rows:
-                        favorite_table = pd.DataFrame(favorite_rows)
-                        favorite_selection = st.dataframe(
-                            favorite_table,
-                            hide_index=True,
-                            use_container_width=True,
-                            on_select="rerun",
-                            selection_mode="single-row",
-                            key="favorite_dish_table",
-                        )
-                        selected_rows = favorite_selection.selection.rows
-                        if selected_rows:
-                            selected_favorite = favorite_rows[selected_rows[0]]["Tên món ăn"]
-                            if st.button("Xóa món khỏi danh sách yêu thích", key="remove_favorite_dish"):
-                                st.session_state["favorite_dishes"].pop(selected_favorite, None)
-                                st.rerun()
-                    else:
-                        st.info("Chưa có món ăn trong danh sách yêu thích.")
+                    favorite_table = pd.DataFrame(
+                        favorite_rows,
+                        columns=["Tên món ăn", "Khối lượng 1 phần (g)", "Calories (kcal)"],
+                    )
+                    favorite_selection = st.dataframe(
+                        favorite_table,
+                        hide_index=True,
+                        use_container_width=True,
+                        on_select="rerun",
+                        selection_mode="single-row",
+                        key="favorite_dish_table",
+                    )
+                    selected_rows = favorite_selection.selection.rows
+                    if selected_rows:
+                        selected_favorite = favorite_rows[selected_rows[0]]["Tên món ăn"]
+                        if st.button("Xóa món khỏi danh sách yêu thích", key="remove_favorite_dish"):
+                            st.session_state["favorite_dishes"].pop(selected_favorite, None)
+                            st.rerun()
 
                 with recipe_col:
                     st.markdown("###### 📜 Công thức món ăn")
-                    if favorite_rows and selected_rows:
+                    if selected_favorite:
                         recipe = all_recipes_dict.get(selected_favorite, {})
                         ingredients = recipe.get("ingredients", [])
                         if ingredients:
@@ -730,153 +700,140 @@ else:
                         st.caption("Chọn một món trong bảng để xem công thức.")
 
                 st.caption("Bật tùy chọn sử dụng ở tab Đề xuất để tối ưu từ các món yêu thích.")
-                st.markdown("---")
                 
-                # SECTION 1: Chọn món & xem công thức
-                st.markdown("###### 🔍 1. Xem chi tiết thông tin & công thức món ăn")
-                if all_dish_options:
-                    selected_dish_name = st.selectbox("Chọn món ăn xem chi tiết:", all_dish_options)
-                    
-                    if selected_dish_name:
-                        dish_row = catalog[catalog["food_name"] == selected_dish_name]
-                        if not dish_row.empty:
-                            d_info = dish_row.iloc[0]
-                            kl_phan = float(d_info.get("khoi_luong_1_phan", 100.0))
-                            ratio_phan = kl_phan / 100.0
-                            
-                            c1, c2, c3, c4, c5 = st.columns(5)
-                            c1.metric("Khối lượng 1 phần", f"{kl_phan:.0f} g")
-                            c2.metric("Calo / phần", f"{d_info['calories'] * ratio_phan:.1f} kcal")
-                            c3.metric("Đạm (Protein)", f"{d_info['protein'] * ratio_phan:.1f} g")
-                            c4.metric("Chất béo (Fat)", f"{d_info['fat'] * ratio_phan:.1f} g")
-                            c5.metric("Carbohydrates", f"{d_info.get('carbohydrates', d_info.get('carb', 0)) * ratio_phan:.1f} g")
-                        
-                        if selected_dish_name in all_recipes_dict:
-                            recipe_info = all_recipes_dict[selected_dish_name]
-                            st.caption(f"📜 **Chi tiết công thức thành phần nguyên liệu cho 1 phần ({recipe_info.get('khoi_luong_1_phan', 100.0)}g):**")
-                            df_rec = pd.DataFrame(recipe_info.get("ingredients", []))
-                            if not df_rec.empty:
-                                rec_cols = ["ten_nguyen_lieu", "khoi_luong_g", "calories", "protein", "fat", "carb"]
-                                avail_rec_cols = [c for c in df_rec.columns if c in rec_cols]
-                                st.dataframe(df_rec[avail_rec_cols], hide_index=True, use_container_width=True)
-                        else:
-                            st.info("Món ăn này chưa có chi tiết công thức từng nguyên liệu.")
-                else:
-                    st.write("Chưa có món ăn nào trong danh mục.")
+            with recipe_tab:
+                st.markdown("##### 🧑‍🍳 Thêm công thức món ăn mới")
+                new_dish_name = st.text_input(
+                    "Tên món ăn mới",
+                    placeholder="Ví dụ: Salad ức gà chanh dây",
+                    key="new_dish_name",
+                )
+                mat_name_options = (
+                    sorted(raw_materials["food_name"].dropna().unique().tolist())
+                    if not raw_materials.empty else []
+                )
+                selected_ingredients = st.multiselect(
+                    "Chọn các nguyên liệu thành phần trong công thức:",
+                    mat_name_options,
+                    key="new_recipe_ingredients",
+                )
+                material_lookup = (
+                    raw_materials.set_index("food_name").to_dict("index")
+                    if not raw_materials.empty else {}
+                )
+                weight_state = st.session_state.setdefault("new_recipe_weights", {})
+                st.markdown("###### Bảng nguyên liệu và dinh dưỡng")
+                table_columns = st.columns([2.0, 1.0, 1.05, 0.9, 0.95, 1.2, 0.9, 1.2])
+                table_headers = [
+                    "Nguyên liệu", "Khối lượng (g)", "Calories (kcal)", "Protein (g)",
+                    "Chất béo (g)", "Carbohydrate (g)", "Chất xơ (g)", "Cholesterol (mg)",
+                ]
+                for column, header in zip(table_columns, table_headers):
+                    column.markdown(f"**{header}**")
 
-                st.markdown("---")
-                
-                # SECTION 2: Thêm công thức món ăn mới (Cá nhân hóa)
-                st.markdown("###### ➕ 2. Thêm công thức món ăn mới (Dữ liệu cá nhân hóa)")
-                with st.expander("📝 Nhấp vào đây để thêm công thức món ăn mới", expanded=False):
-                    with st.form("add_new_custom_dish_form"):
-                        new_dish_name = st.text_input("Tên món ăn mới:", placeholder="Ví dụ: Salad ức gà chanh dây")
-                        new_portion_g = st.number_input("Khối lượng 1 phần ăn (gam):", 50.0, 1000.0, 300.0, 10.0)
-                        
-                        mat_name_options = sorted(raw_materials["food_name"].unique().tolist()) if not raw_materials.empty else []
-                        sel_ingredients = st.multiselect("Chọn các nguyên liệu thành phần trong công thức:", mat_name_options)
-                        
-                        st.caption("💡 Nhập khối lượng (gam) cho từng nguyên liệu đã chọn bên dưới:")
-                        ing_amounts = {}
-                        if sel_ingredients:
-                            cols = st.columns(min(len(sel_ingredients), 3))
-                            for idx, ing in enumerate(sel_ingredients):
-                                with cols[idx % 3]:
-                                    ing_amounts[ing] = st.number_input(f"{ing} (g):", 0.0, 1000.0, 50.0, 5.0, key=f"ing_input_{idx}")
-
-                        save_submitted = st.form_submit_button("🧮 Tính toán dinh dưỡng & 💾 Lưu món ăn mới", type="primary")
-
-                    if save_submitted:
-                        if not new_dish_name.strip():
-                            st.error("❌ Vui lòng nhập tên món ăn mới!")
-                        elif not sel_ingredients:
-                            st.error("❌ Vui lòng chọn ít nhất 1 nguyên liệu thành phần!")
-                        else:
-                            mat_dict = raw_materials.set_index("food_name").to_dict("index")
-                            tot_cal, tot_prot, tot_fat, tot_carb, tot_fib, tot_chol = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
-                            ing_breakdown = []
-                            main_ing_g = -1.0
-                            main_source_group = "Khác"
-                            main_category = "Khác"
-
-                            for ing in sel_ingredients:
-                                ing_g = float(ing_amounts.get(ing, 0.0))
-                                if ing in mat_dict and ing_g > 0:
-                                    minfo = mat_dict[ing]
-                                    ratio = ing_g / 100.0
-                                    c_val = minfo.get("calories", 0.0) * ratio
-                                    p_val = minfo.get("protein", 0.0) * ratio
-                                    f_val = minfo.get("fat", 0.0) * ratio
-                                    cb_val = minfo.get("carbohydrates", 0.0) * ratio
-                                    fb_val = minfo.get("fiber", 0.0) * ratio
-                                    cl_val = minfo.get("cholesterol", 0.0) * ratio
-
-                                    tot_cal += c_val
-                                    tot_prot += p_val
-                                    tot_fat += f_val
-                                    tot_carb += cb_val
-                                    tot_fib += fb_val
-                                    tot_chol += cl_val
-
-                                    if ing_g > main_ing_g:
-                                        main_ing_g = ing_g
-                                        main_source_group = minfo.get("source_group", "Khác")
-                                        main_category = minfo.get("category", main_source_group)
-
-                                    ing_breakdown.append({
-                                        "ten_nguyen_lieu": ing,
-                                        "khoi_luong_g": ing_g,
-                                        "calories": round(c_val, 1),
-                                        "protein": round(p_val, 1),
-                                        "fat": round(f_val, 1),
-                                        "carb": round(cb_val, 1),
-                                    })
-
-                            scale_100g = 100.0 / float(new_portion_g) if new_portion_g > 0 else 1.0
-                            new_dish_info = {
-                                "food_name": new_dish_name.strip(),
-                                "source_group": main_source_group,
-                                "category": main_category,
-                                "khoi_luong_1_phan": float(new_portion_g),
-                                "calories": round(tot_cal * scale_100g, 1),
-                                "protein": round(tot_prot * scale_100g, 1),
-                                "fat": round(tot_fat * scale_100g, 1),
-                                "carbohydrates": round(tot_carb * scale_100g, 1),
-                                "fiber": round(tot_fib * scale_100g, 1),
-                                "cholesterol": round(tot_chol * scale_100g, 1),
-                                "ingredients": ing_breakdown,
-                            }
-
-                            st.session_state["custom_dishes"][new_dish_name.strip()] = new_dish_info
-                            st.success(f"🎉 Đã tạo và lưu thành công món ăn mới: **{new_dish_name.strip()}**!")
-                            st.rerun()
-
-                st.markdown("---")
-                
-                # SECTION 3: Xuất/Nhập dữ liệu cá nhân hóa
-                st.markdown("###### 💾 3. Xuất & Tải lên dữ liệu món ăn cá nhân")
-                c_ex, c_im = st.columns(2)
-                with c_ex:
-                    custom_dishes_data = st.session_state.get("custom_dishes", {})
-                    custom_json = json.dumps(custom_dishes_data, ensure_ascii=False, indent=2)
-                    st.download_button(
-                        label="📥 Xuất danh sách món ăn cá nhân (JSON)",
-                        data=custom_json,
-                        file_name=f"custom_dishes_{date.today().isoformat()}.json",
-                        mime="application/json",
-                        use_container_width=True
+                totals = {
+                    "Khối lượng (g)": 0.0,
+                    "Calories (kcal)": 0.0,
+                    "Protein (g)": 0.0,
+                    "Chất béo (g)": 0.0,
+                    "Carbohydrate (g)": 0.0,
+                    "Chất xơ (g)": 0.0,
+                    "Cholesterol (mg)": 0.0,
+                }
+                recipe_ingredients = []
+                for ingredient in selected_ingredients:
+                    material = material_lookup[ingredient]
+                    amount_key = f"new_recipe_amount_{ingredient}"
+                    if amount_key not in st.session_state:
+                        st.session_state[amount_key] = float(weight_state.get(ingredient, 0.0))
+                    row_columns = st.columns([2.0, 1.0, 1.05, 0.9, 0.95, 1.2, 0.9, 1.2])
+                    row_columns[0].write(ingredient)
+                    grams = row_columns[1].number_input(
+                        "Khối lượng (g)",
+                        min_value=0.0,
+                        max_value=10000.0,
+                        step=5.0,
+                        key=amount_key,
+                        label_visibility="collapsed",
                     )
-                with c_im:
-                    up_custom_file = st.file_uploader("📤 Tải lên file món ăn cá nhân (JSON)", type=["json"], key="custom_dish_uploader")
-                    if up_custom_file is not None:
-                        try:
-                            imp_custom = json.load(up_custom_file)
-                            if isinstance(imp_custom, dict):
-                                st.session_state["custom_dishes"].update(imp_custom)
-                                st.success("🎉 Nạp thành công dữ liệu món ăn cá nhân hóa!")
-                                st.rerun()
-                        except Exception as e:
-                            st.error(f"Lỗi đọc file JSON món ăn: {e}")
+                    weight_state[ingredient] = grams
+                    factor = grams / 100.0
+                    nutrients = {
+                        "Calories (kcal)": round(float(material.get("calories", 0.0)) * factor, 1),
+                        "Protein (g)": round(float(material.get("protein", 0.0)) * factor, 1),
+                        "Chất béo (g)": round(float(material.get("fat", 0.0)) * factor, 1),
+                        "Carbohydrate (g)": round(float(material.get("carbohydrates", 0.0)) * factor, 1),
+                        "Chất xơ (g)": round(float(material.get("fiber", 0.0)) * factor, 1),
+                        "Cholesterol (mg)": round(float(material.get("cholesterol", 0.0)) * factor, 1),
+                    }
+                    for column, nutrient in zip(row_columns[2:], nutrients.values()):
+                        column.write(f"{nutrient:.1f}")
+                    totals["Khối lượng (g)"] += grams
+                    for column, value in nutrients.items():
+                        totals[column] += value
+                    if grams > 0:
+                        recipe_ingredients.append({
+                            "ten_nguyen_lieu": ingredient,
+                            "khoi_luong_g": grams,
+                            "calories": nutrients["Calories (kcal)"],
+                            "protein": nutrients["Protein (g)"],
+                            "fat": nutrients["Chất béo (g)"],
+                            "carb": nutrients["Carbohydrate (g)"],
+                            "fiber": nutrients["Chất xơ (g)"],
+                            "cholesterol": nutrients["Cholesterol (mg)"],
+                        })
+
+                totals = {column: round(value, 1) for column, value in totals.items()}
+                total_columns = st.columns([2.0, 1.0, 1.05, 0.9, 0.95, 1.2, 0.9, 1.2])
+                total_columns[0].markdown("**TỔNG**")
+                total_columns[1].markdown(f"**{totals['Khối lượng (g)']:.1f}**")
+                for column, nutrient in zip(total_columns[2:], list(totals.values())[1:]):
+                    column.markdown(f"**{nutrient:.1f}**")
+
+                recipe_signature = (
+                    new_dish_name.strip(),
+                    tuple(
+                        (ingredient, float(weight_state.get(ingredient, 0.0)))
+                        for ingredient in selected_ingredients
+                    ),
+                )
+                if st.button("🧮 Tính toán dinh dưỡng", key="calculate_new_recipe"):
+                    if not new_dish_name.strip():
+                        st.error("Vui lòng nhập tên món ăn.")
+                    elif not recipe_ingredients or totals["Khối lượng (g)"] <= 0:
+                        st.error("Vui lòng chọn nguyên liệu và nhập khối lượng lớn hơn 0.")
+                    else:
+                        st.session_state["calculated_new_recipe"] = {
+                            "signature": recipe_signature,
+                            "totals": totals,
+                        }
+                        st.success("Đã tính lại tổng khối lượng và thành phần dinh dưỡng.")
+
+                calculation = st.session_state.get("calculated_new_recipe", {})
+                name_conflict = (
+                    new_dish_name.strip() in monan_names
+                    and new_dish_name.strip() not in custom_dishes_dict
+                )
+                can_save = (
+                    calculation.get("signature") == recipe_signature
+                    and totals["Khối lượng (g)"] > 0
+                    and not name_conflict
+                )
+                if name_conflict:
+                    st.warning("Tên món đã có trong danh mục MonAn. Vui lòng chọn tên khác.")
+                if st.button("💾 Lưu món ăn", type="primary", key="save_new_recipe", disabled=not can_save):
+                    dish_name = new_dish_name.strip()
+                    total_weight = totals["Khối lượng (g)"]
+                    try:
+                        save_recipe_to_csv(dish_name, total_weight, recipe_ingredients)
+                    except (OSError, ValueError) as exc:
+                        st.error(f"Không thể lưu món ăn vào danh mục: {exc}")
+                    else:
+                        st.session_state["custom_dishes"].pop(dish_name, None)
+                        st.session_state["calculated_new_recipe"] = {}
+                        get_catalog_and_materials_cached.clear()
+                        st.success(f"Đã lưu món ăn và công thức vào danh mục: **{dish_name}**.")
+                        st.rerun()
 
     # CHỨC NĂNG 3
     elif page.startswith("3."):

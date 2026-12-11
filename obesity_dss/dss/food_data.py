@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Đọc và xử lý CSDL món ăn & nguyên liệu dinh dưỡng (không chứa mục giá/chi phí)."""
 import os
+import tempfile
 import pandas as pd
 
 try:
@@ -112,6 +113,92 @@ def load_recipes(raw_materials=None):
             ) from exc
             
     return recipes_dict, df_mon
+
+
+def save_recipe_to_csv(dish_name, portion_g, ingredients, mon_an_path=None, recipe_path=None):
+    """Append a user-created dish and recipe to the CSV-backed MonAn tables."""
+    mon_an_path = mon_an_path or (C.MON_AN_PATH if C else "MonAn.csv")
+    recipe_path = recipe_path or (C.CONG_THUC_PATH if C else "ChiTietCongThuc.csv")
+    name = str(dish_name).strip()
+    portion = float(portion_g)
+    if not name:
+        raise ValueError("Tên món ăn không được để trống.")
+    if portion <= 0:
+        raise ValueError("Khối lượng món ăn phải lớn hơn 0.")
+    if not ingredients:
+        raise ValueError("Công thức phải có ít nhất một nguyên liệu.")
+
+    dishes = pd.read_csv(mon_an_path, encoding="utf-8-sig")
+    recipes = pd.read_csv(recipe_path, encoding="utf-8-sig")
+    existing_names = dishes["ten_mon_an"].astype(str).str.strip().str.casefold()
+    if name.casefold() in set(existing_names):
+        raise ValueError(f"Món ăn '{name}' đã tồn tại trong MonAn.")
+
+    ingredient_ids = {}
+    for _, row in recipes.drop_duplicates("ten_nguyen_lieu").iterrows():
+        ingredient_ids[str(row["ten_nguyen_lieu"])] = int(row["ma_nguyen_lieu"])
+    max_ingredient_id = pd.to_numeric(recipes["ma_nguyen_lieu"], errors="coerce").max()
+    max_dish_id = pd.to_numeric(dishes["ma_mon_an"], errors="coerce").max()
+    next_ingredient_id = int(max_ingredient_id) if pd.notna(max_ingredient_id) else 0
+    next_dish_id = (int(max_dish_id) if pd.notna(max_dish_id) else 0) + 1
+
+    recipe_rows = []
+    seen_ingredients = set()
+    for item in ingredients:
+        ingredient_name = str(item.get("ten_nguyen_lieu", "")).strip()
+        grams = float(item.get("khoi_luong_g", 0.0))
+        if not ingredient_name or grams <= 0:
+            raise ValueError("Mỗi nguyên liệu phải có tên và khối lượng lớn hơn 0.")
+        if ingredient_name in seen_ingredients:
+            raise ValueError(f"Nguyên liệu '{ingredient_name}' bị lặp trong công thức.")
+        seen_ingredients.add(ingredient_name)
+        if ingredient_name not in ingredient_ids:
+            next_ingredient_id += 1
+            ingredient_ids[ingredient_name] = next_ingredient_id
+        recipe_rows.append({
+            "ma_mon_an": next_dish_id,
+            "ma_nguyen_lieu": ingredient_ids[ingredient_name],
+            "ten_nguyen_lieu": ingredient_name,
+            "khoi_luong_nguyen_lieu": grams,
+        })
+
+    dishes = pd.concat([
+        dishes,
+        pd.DataFrame([{
+            "ma_mon_an": next_dish_id,
+            "ten_mon_an": name,
+            "khoi_luong_1_phan": portion,
+        }]),
+    ], ignore_index=True)
+    recipes = pd.concat([recipes, pd.DataFrame(recipe_rows, columns=recipes.columns)], ignore_index=True)
+
+    original_contents = {}
+    for path in (mon_an_path, recipe_path):
+        with open(path, "rb") as source:
+            original_contents[path] = source.read()
+    temporary_paths = {}
+    replaced_paths = []
+    try:
+        for path, frame in ((mon_an_path, dishes), (recipe_path, recipes)):
+            fd, temp_path = tempfile.mkstemp(prefix=".recipe-", suffix=".csv", dir=os.path.dirname(path) or ".")
+            temporary_paths[path] = temp_path
+            with os.fdopen(fd, "w", encoding="utf-8-sig", newline="") as output:
+                frame.to_csv(output, index=False)
+        for path, temp_path in temporary_paths.items():
+            os.replace(temp_path, path)
+            replaced_paths.append(path)
+        return next_dish_id
+    except OSError:
+        for path in replaced_paths:
+            fd, restore_path = tempfile.mkstemp(prefix=".recipe-restore-", suffix=".csv", dir=os.path.dirname(path) or ".")
+            with os.fdopen(fd, "wb") as backup:
+                backup.write(original_contents[path])
+            os.replace(restore_path, path)
+        raise
+    finally:
+        for temp_path in temporary_paths.values():
+            if os.path.exists(temp_path):
+                os.unlink(temp_path)
 
 
 def load_catalog_and_materials(data_dir: str = None):
