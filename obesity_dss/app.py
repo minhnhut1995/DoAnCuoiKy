@@ -8,13 +8,13 @@ try:
     from dss import config as C
     from dss.food_data import load_catalog_and_materials
     from dss.nutrition import bmi, bmi_category, build_targets, check_age_eligibility, goal_from_weights
-    from dss.classifier import load_bundle, predict, risk_factors
+    from dss.classifier import load_bundle, predict, probabilities_in_label_order, risk_factors
     from dss.optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
 except ImportError:
     import config as C
     from food_data import load_catalog_and_materials
     from nutrition import bmi, bmi_category, build_targets, check_age_eligibility, goal_from_weights
-    from classifier import load_bundle, predict, risk_factors
+    from classifier import load_bundle, predict, probabilities_in_label_order, risk_factors
     from optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
 
 
@@ -74,8 +74,6 @@ FAF_OPTS = {"Không tập": 0, "1–2 ngày/tuần": 1, "3–4 ngày/tuần": 2,
 TUE_OPTS = {"0–2 giờ/ngày": 0, "3–5 giờ/ngày": 1, "Trên 5 giờ/ngày": 2}
 CH2O_OPTS = {"Dưới 1 lít": 1, "1–2 lít": 2, "Trên 2 lít": 3}
 FCVC_OPTS = {"Hiếm khi": 1, "Thỉnh thoảng": 2, "Thường xuyên": 3}
-GOALS = ["Duy trì cân nặng", "Giảm cân", "Tăng cân"]
-
 st.session_state.setdefault("profile", None)
 st.session_state.setdefault("assessment", None)
 st.session_state.setdefault("targets", None)
@@ -85,7 +83,10 @@ st.session_state.setdefault("schedule", {})
 st.session_state.setdefault("approved_plan", None)
 st.session_state.setdefault("custom_dishes", {})  # Lưu trữ các món ăn cá nhân hóa do người dùng tự thêm
 st.session_state.setdefault("target_weight", None)
-st.session_state.setdefault("target_weight_confirmed", False)
+st.session_state.setdefault(
+    "target_weight_input",
+    float(st.session_state["target_weight"] or DEFAULT_PROFILE["Weight"]),
+)
 st.session_state.setdefault("excluded_material_names", [])
 st.session_state.setdefault("excluded_dish_names", [])
 
@@ -108,7 +109,7 @@ def process_profile_submission(p_dict):
     st.session_state["profile"] = pr
     if st.session_state["target_weight"] is None:
         st.session_state["target_weight"] = float(pr.get("Weight", 76.5))
-    st.session_state["target_weight_confirmed"] = False
+        st.session_state["target_weight_input"] = st.session_state["target_weight"]
     st.session_state["goal"] = goal_from_weights(
         float(pr.get("Weight", 76.5)),
         float(st.session_state["target_weight"]),
@@ -181,18 +182,9 @@ def add_items(day_iso, items):
         day.append({k: it[k] for k in ["food", "grams", "kcal", "protein", "fat", "carb", "fiber", "chol"]})
 
 
-def grouped_risk_chart(proba):
-    """Gom xác suất thành 4 nhóm thể trạng theo thứ tự tăng dần."""
-    groups = {
-        "Thiếu cân": ["Thiếu cân"],
-        "Bình thường": ["Bình thường"],
-        "Thừa cân": ["Thừa cân mức I", "Thừa cân mức II"],
-        "Béo phì": ["Béo phì loại I", "Béo phì loại II", "Béo phì loại III"],
-    }
-    return pd.Series(
-        {name: sum(float(proba.get(label, 0.0)) for label in labels) for name, labels in groups.items()},
-        name="Xác suất",
-    )
+def risk_chart_data(proba):
+    """Sắp xếp xác suất theo đúng thứ tự nhãn của bộ phân loại."""
+    return pd.Series(probabilities_in_label_order(proba), name="Xác suất")
 
 
 def render_assessment(a):
@@ -205,7 +197,7 @@ def render_assessment(a):
         st.progress(ml["confidence"], text=f"Độ tin cậy của mô hình: {ml['confidence']*100:.0f}%")
         st.markdown(f"👉 **Chỉ dựa trên thói quen**: **{ml['habits_only_label_vi']}** ({ml['habits_only_confidence']*100:.0f}%)")
         with st.expander("📊 Xác suất các nhóm nguy cơ"):
-            st.bar_chart(grouped_risk_chart(ml["proba"]))
+            st.bar_chart(risk_chart_data(ml["proba"]))
 
     st.markdown("---")
     c1, c2 = st.columns(2)
@@ -221,7 +213,10 @@ def render_assessment(a):
         else:
             st.write("- ✅ Chưa ghi nhận yếu tố nguy cơ nổi bật từ thói quen.")
 
-### ---------------------------------------------------------\n### GIAO DIỆN CHÍNH\n### ---------------------------------------------------------\ncatalog = get_current_catalog()
+# ---------------------------------------------------------
+# GIAO DIỆN CHÍNH
+# ---------------------------------------------------------
+catalog = get_current_catalog()
 
 if st.session_state["profile"] is None:
     st.markdown("## 📋 Khảo Sát Thông Tin Cá Nhân & Dinh Dưỡng")
@@ -285,10 +280,9 @@ if st.session_state["profile"] is None:
                 if "schedule" in imported: st.session_state["schedule"] = imported["schedule"]
                 if "approved_plan" in imported: st.session_state["approved_plan"] = imported["approved_plan"]
                 if "custom_dishes" in imported: st.session_state["custom_dishes"] = imported["custom_dishes"]
-                if "target_weight" in imported:
-                    st.session_state["target_weight"] = imported["target_weight"]
-                if "target_weight_confirmed" in imported:
-                    st.session_state["target_weight_confirmed"] = imported["target_weight_confirmed"]
+                if imported.get("target_weight") is not None:
+                    st.session_state["target_weight"] = float(imported["target_weight"])
+                    st.session_state["target_weight_input"] = float(imported["target_weight"])
                 if "excluded_material_names" in imported:
                     st.session_state["excluded_material_names"] = imported["excluded_material_names"]
                 if "excluded_dish_names" in imported:
@@ -326,7 +320,6 @@ else:
     if st.sidebar.button("🔄 Nhập lại thông tin khảo sát", use_container_width=True):
         st.session_state["profile"] = None
         st.session_state["target_weight"] = None
-        st.session_state["target_weight_confirmed"] = False
         st.session_state["goal"] = "Giảm cân"
         st.session_state["targets"] = None
         st.rerun()
@@ -341,7 +334,6 @@ else:
             "approved_plan": st.session_state["approved_plan"],
             "custom_dishes": st.session_state["custom_dishes"],
             "target_weight": st.session_state["target_weight"],
-            "target_weight_confirmed": st.session_state["target_weight_confirmed"],
             "excluded_material_names": st.session_state["excluded_material_names"],
             "excluded_dish_names": st.session_state["excluded_dish_names"],
         }
@@ -366,10 +358,9 @@ else:
                 if "schedule" in imp: st.session_state["schedule"] = imp["schedule"]
                 if "approved_plan" in imp: st.session_state["approved_plan"] = imp["approved_plan"]
                 if "custom_dishes" in imp: st.session_state["custom_dishes"] = imp["custom_dishes"]
-                if "target_weight" in imp:
-                    st.session_state["target_weight"] = imp["target_weight"]
-                if "target_weight_confirmed" in imp:
-                    st.session_state["target_weight_confirmed"] = imp["target_weight_confirmed"]
+                if imp.get("target_weight") is not None:
+                    st.session_state["target_weight"] = float(imp["target_weight"])
+                    st.session_state["target_weight_input"] = float(imp["target_weight"])
                 if "excluded_material_names" in imp:
                     st.session_state["excluded_material_names"] = imp["excluded_material_names"]
                 if "excluded_dish_names" in imp:
@@ -405,26 +396,18 @@ else:
                 "Cân nặng để tính mục tiêu (kg)",
                 30.0,
                 200.0,
-                value=float(st.session_state["target_weight"] or pr.get("Weight", 76.5)),
                 step=0.5,
-                key="target_weight",
+                key="target_weight_input",
             )
         suggested_goal = goal_from_weights(float(pr.get("Weight", 76.5)), float(weight_goal))
         with c_g:
-            goal = st.radio(
-                "Chọn mục tiêu",
-                GOALS,
-                index=GOALS.index(suggested_goal),
-                horizontal=True,
-                key="goal_selection",
-            )
+            st.metric("Mục tiêu được xác định", suggested_goal)
         if st.button("✅ Xác nhận mục tiêu", type="primary"):
             st.session_state["target_weight"] = float(weight_goal)
-            st.session_state["target_weight_confirmed"] = True
-            st.session_state["goal"] = goal
+            st.session_state["goal"] = suggested_goal
             st.session_state["menu_result"] = None
             st.session_state["approved_plan"] = None
-            st.success(f"Đã xác nhận: **{goal}** với cân nặng mục tiêu **{weight_goal:.1f} kg**.")
+            st.success(f"Đã xác nhận: **{suggested_goal}** với cân nặng mục tiêu **{weight_goal:.1f} kg**.")
             st.rerun()
 
         goal = st.session_state["goal"]

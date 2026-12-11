@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 import sklearn
-from dss.classifier import LABELS, load_bundle, predict
+from dss.classifier import LABELS, LABELS_VI, load_bundle, predict, probabilities_in_label_order
 from dss.food_data import load_catalog, load_catalog_and_materials
 from dss.nutrition import build_targets, check_age_eligibility, goal_from_weights
 from dss.optimizer import filter_foods, solve_menus
@@ -132,10 +132,18 @@ def case_9_target_weight_goal():
     return "Tự đổi mục tiêu theo cân nặng mục tiêu"
 
 
+def case_10_probability_chart_uses_seven_classifier_labels():
+    """Biểu đồ giữ đủ bảy nhãn và đúng thứ tự classifier."""
+    ordered = probabilities_in_label_order({})
+    assert list(ordered) == [LABELS_VI[label] for label in LABELS]
+    assert len(ordered) == 7
+    return "Biểu đồ theo đủ bảy nhãn classifier"
+
+
 CASES = [case_1_menu_matches_energy_target, case_2_exclude_seafood, case_3_goal_changes_menu,
          case_4_age_eligibility, case_5_fiber_and_cholesterol_respected, case_6_recipe_group_exclusion,
          case_7_incompatible_model_falls_back, case_8_numeric_model_labels_are_translated,
-         case_9_target_weight_goal]
+         case_9_target_weight_goal, case_10_probability_chart_uses_seven_classifier_labels]
 
 
 def test_all():
