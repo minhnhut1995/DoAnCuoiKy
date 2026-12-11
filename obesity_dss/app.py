@@ -229,7 +229,7 @@ def add_items(day_iso, items):
 
 def risk_chart_data(proba):
     """Sắp xếp xác suất theo đúng thứ tự nhãn của bộ phân loại."""
-    return pd.Series(probabilities_in_label_order(proba), name="Xác suất")
+    return pd.Series(probabilities_in_label_order(proba), name="probability")
 
 
 def render_assessment(a):
