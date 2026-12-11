@@ -287,12 +287,135 @@ def case_13_favorites_support_persistent_crud():
     return "Favorite thêm/sửa/xóa trực tiếp; MonAn không thay đổi"
 
 
+def case_14_deleting_favorite_clears_row_selection():
+    """Xóa món cuối bảng không tái sử dụng chỉ số chọn cũ khi bảng thu nhỏ."""
+    from streamlit.testing.v1 import AppTest
+    import streamlit as st
+    from dss import config
+    from dss.food_data import add_existing_dish_to_favorites
+
+    with tempfile.TemporaryDirectory() as data_dir:
+        original_paths = (
+            config.MON_AN_PATH,
+            config.FAVORITE_PATH,
+            config.CONG_THUC_PATH,
+            config.FOOD_MATERIALS_PATH,
+        )
+        temporary_paths = tuple(
+            os.path.join(data_dir, os.path.basename(path)) for path in original_paths
+        )
+        try:
+            for source, target in zip(original_paths, temporary_paths):
+                shutil.copyfile(source, target)
+            (
+                config.MON_AN_PATH,
+                config.FAVORITE_PATH,
+                config.CONG_THUC_PATH,
+                config.FOOD_MATERIALS_PATH,
+            ) = temporary_paths
+            dishes = pd.read_csv(config.MON_AN_PATH, encoding="utf-8-sig")
+            add_existing_dish_to_favorites(dishes.iloc[0]["ma_mon_an"])
+            add_existing_dish_to_favorites(dishes.iloc[1]["ma_mon_an"])
+            st.cache_data.clear()
+
+            profile = {
+                "Age": 32, "Gender": "Nam", "Height_cm": 168.0, "Weight": 76.5,
+                "waist": 88.0, "hip": 100.0,
+                "activity": "Vận động nhẹ (tập 1-3 ngày/tuần)",
+                "FCVC": 2, "NCP": 3, "CH2O": 2, "FAF": 1, "TUE": 1,
+                "FAVC": "no", "CAEC": "Sometimes", "CALC": "Sometimes",
+                "SMOKE": "no", "SCC": "no", "MTRANS": "Public_Transportation",
+                "family_history_with_overweight": "yes",
+            }
+            at = AppTest.from_file(os.path.join(config.ROOT, "app.py"), default_timeout=60)
+            at.session_state["profile"] = profile
+            at.session_state["targets"] = build_targets(
+                "Nam", 32, 168, 76.5, profile["activity"], "Giảm cân"
+            )
+            at.run()
+            at.sidebar.radio[0].set_value("2. Tối ưu thực đơn theo ngày").run()
+            table = next(
+                widget for widget in at.dataframe
+                if widget.key.startswith("favorite_dish_table_")
+            )
+            at.session_state[table.key] = {
+                "selection": {"rows": [1], "columns": [], "cells": []}
+            }
+            at.run()
+            next(
+                button for button in at.button
+                if button.label == "Xóa món khỏi danh sách yêu thích"
+            ).click().run()
+            assert not at.exception, at.exception
+            favorites = pd.read_csv(config.FAVORITE_PATH, encoding="utf-8-sig")
+            assert len(favorites) == 1
+            remaining_table = next(
+                widget for widget in at.dataframe
+                if widget.key.startswith("favorite_dish_table_")
+            )
+            assert remaining_table.key != table.key
+        finally:
+            (
+                config.MON_AN_PATH,
+                config.FAVORITE_PATH,
+                config.CONG_THUC_PATH,
+                config.FOOD_MATERIALS_PATH,
+            ) = original_paths
+            st.cache_data.clear()
+    return "Xóa món cuối bảng không gây lỗi chỉ số chọn cũ"
+
+
+def case_15_deleting_new_recipe_removes_linked_details():
+    """Xóa món tạo từ Công thức mới cũng xóa mọi dòng ChiTietCongThuc liên kết."""
+    from dss.config import CONG_THUC_PATH, FAVORITE_PATH, MON_AN_PATH
+    from dss.food_data import delete_favorite_from_csv
+
+    with tempfile.TemporaryDirectory() as data_dir:
+        mon_an_path = os.path.join(data_dir, "MonAn.csv")
+        favorite_path = os.path.join(data_dir, "Favorite.csv")
+        recipe_path = os.path.join(data_dir, "ChiTietCongThuc.csv")
+        shutil.copyfile(MON_AN_PATH, mon_an_path)
+        shutil.copyfile(FAVORITE_PATH, favorite_path)
+        shutil.copyfile(CONG_THUC_PATH, recipe_path)
+        original_dishes = pd.read_csv(mon_an_path, encoding="utf-8-sig")
+        original_recipes = pd.read_csv(recipe_path, encoding="utf-8-sig")
+
+        favorite_id = save_recipe_to_csv(
+            "Món cần xóa",
+            180,
+            [
+                {"ten_nguyen_lieu": "Cá hồi", "khoi_luong_g": 100},
+                {"ten_nguyen_lieu": "Bánh phở", "khoi_luong_g": 80},
+            ],
+            mon_an_path=mon_an_path,
+            recipe_path=recipe_path,
+            favorite_path=favorite_path,
+        )
+        recipes = pd.read_csv(recipe_path, encoding="utf-8-sig")
+        assert len(recipes[recipes["ma_mon_an"].astype(str) == favorite_id]) == 2
+
+        delete_favorite_from_csv(
+            favorite_id,
+            favorite_path=favorite_path,
+            recipe_path=recipe_path,
+        )
+        favorites = pd.read_csv(favorite_path, encoding="utf-8-sig")
+        recipes = pd.read_csv(recipe_path, encoding="utf-8-sig")
+        dishes = pd.read_csv(mon_an_path, encoding="utf-8-sig")
+        assert favorite_id not in favorites["ma_mon_an"].astype(str).tolist()
+        assert favorite_id not in recipes["ma_mon_an"].astype(str).tolist()
+        assert len(recipes) == len(original_recipes)
+        assert len(dishes) == len(original_dishes)
+    return "Xóa món tự tạo đã xóa sạch công thức liên kết và giữ nguyên dữ liệu khác"
+
+
 CASES = [case_1_menu_matches_energy_target, case_2_exclude_seafood, case_3_goal_changes_menu,
          case_4_age_eligibility, case_5_fiber_and_cholesterol_respected, case_6_recipe_group_exclusion,
          case_7_incompatible_model_falls_back, case_8_numeric_model_labels_are_translated,
          case_9_target_weight_goal, case_10_probability_chart_uses_seven_classifier_labels,
          case_11_dish_menu_has_three_or_four_items, case_12_custom_recipe_is_saved_to_csv_database,
-         case_13_favorites_support_persistent_crud]
+         case_13_favorites_support_persistent_crud, case_14_deleting_favorite_clears_row_selection,
+         case_15_deleting_new_recipe_removes_linked_details]
 
 
 def test_all():

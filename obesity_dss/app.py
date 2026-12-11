@@ -699,6 +699,9 @@ else:
                 favorites_col, recipe_col = st.columns([1, 1])
                 selected_rows = []
                 selected_favorite = None
+                favorite_table_key = "favorite_dish_table_" + "_".join(
+                    row["Mã món ăn"] for row in favorite_rows
+                )
                 with favorites_col:
                     favorite_table = pd.DataFrame(
                         [
@@ -717,11 +720,12 @@ else:
                         use_container_width=True,
                         on_select="rerun",
                         selection_mode="single-row",
-                        key="favorite_dish_table",
+                        key=favorite_table_key,
                     )
                     selected_rows = favorite_selection.selection.rows
-                    if selected_rows:
-                        selected_record = favorite_rows[selected_rows[0]]
+                    selected_index = selected_rows[0] if selected_rows else None
+                    if selected_index is not None and 0 <= selected_index < len(favorite_rows):
+                        selected_record = favorite_rows[selected_index]
                         selected_favorite = selected_record["Tên món ăn"]
                         if st.button("Xóa món khỏi danh sách yêu thích", key="remove_favorite_dish"):
                             try:
