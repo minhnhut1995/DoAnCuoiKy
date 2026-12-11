@@ -572,6 +572,13 @@ else:
                 n_alt = st.slider("Số phương án so sánh", 1, 3, 3)
                 min_items = st.slider("Số món tối thiểu", 3, 4, 3)
                 min_groups = st.slider("Số nhóm tối thiểu", 2, 5, C.MIN_GROUPS if C else 3)
+                main_meals = st.number_input(
+                    "Số bữa chính trong ngày",
+                    min_value=1,
+                    max_value=4,
+                    value=getattr(C, "MAIN_MEALS_PER_DAY", 3) if C else 3,
+                    step=1,
+                )
 
             if st.button("🚀 Tối ưu thực đơn", type="primary", use_container_width=True):
                 if use_favorites and not favorite_dishes:
@@ -582,7 +589,8 @@ else:
                     menu_catalog = catalog[catalog["food_name"].isin(dish_names)].reset_index(drop=True)
                     res = solve_menus(menu_catalog, t, excluded_foods=excluded_foods, excluded_groups=excluded_groups,
                                       preset=preset, n_alternatives=n_alt, min_items=min_items, min_groups=min_groups,
-                                      max_items=4, allow_fiber_shortfall=True, avoid_fried=avoid_fried)
+                                      max_items=4, allow_fiber_shortfall=True, avoid_fried=avoid_fried,
+                                      main_meals=int(main_meals))
                     st.session_state["menu_result"] = res
 
             res = st.session_state.get("menu_result")
@@ -600,13 +608,17 @@ else:
                         with st.expander(f"Phương án {k}: {a['preset']} (Tổng: {a['totals']['kcal']} kcal)", expanded=(k==1)):
                             st.caption("Thành phần dinh dưỡng theo từng món")
                             items_df = pd.DataFrame(a["items"])
-                            display_cols = ["food", "grams", "kcal", "protein", "fat", "carb", "fiber", "chol"]
+                            display_cols = ["food", "meal_role", "grams", "kcal", "protein", "fat", "carb", "fiber", "chol"]
                             display_names = {
-                                "food": "Món ăn", "grams": "Khối lượng (g)", "kcal": "Calories (kcal)",
+                                "food": "Món ăn", "meal_role": "Vai trò", "grams": "Khối lượng (g)", "kcal": "Calories (kcal)",
                                 "protein": "Protein (g)", "fat": "Chất béo (g)", "carb": "Carbohydrate (g)",
                                 "fiber": "Chất xơ (g)", "chol": "Cholesterol (mg)",
                             }
                             st.dataframe(items_df[display_cols].rename(columns=display_names), hide_index=True, use_container_width=True)
+                            st.caption(
+                                f"{a['main_dish_count']} món chính cho "
+                                f"{a.get('main_meals', int(main_meals))} bữa chính"
+                            )
                             st.caption(
                                 f"Tổng: {a['totals']['kcal']} kcal · Protein {a['totals']['protein']} g · "
                                 f"Chất béo {a['totals']['fat']} g · Carb {a['totals']['carb']} g · "

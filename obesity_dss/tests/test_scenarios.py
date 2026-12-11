@@ -30,9 +30,17 @@ def targets(goal):
 
 
 def case_1_menu_matches_energy_target():
-    """Thực đơn khả thi phải nằm trong khoảng năng lượng cho phép."""
+    """Thực đơn món chế biến khả thi phải nằm trong khoảng năng lượng cho phép."""
     t = targets("Giảm cân")
-    result = solve_menus(CATALOG, t, n_alternatives=1)
+    catalog, _, _, dishes = load_catalog_and_materials()
+    dish_catalog = catalog[catalog["food_name"].isin(dishes["ten_mon_an"])]
+    result = solve_menus(
+        dish_catalog,
+        t,
+        n_alternatives=1,
+        avoid_fried=False,
+        allow_fiber_shortfall=True,
+    )
     assert result["feasible"], "phải tìm được thực đơn khả thi"
     kcal = result["alternatives"][0]["totals"]["kcal"]
     assert t["kcal"] * 0.95 <= kcal <= t["kcal"] * 1.05
@@ -42,7 +50,11 @@ def case_1_menu_matches_energy_target():
 def case_2_exclude_seafood():
     """Không ăn hải sản: không món nào thuộc nhóm thủy sản trong thực đơn."""
     t = targets("Duy trì cân nặng")
-    r = solve_menus(CATALOG, t, excluded_groups=[SEAFOOD], n_alternatives=1)
+    catalog, _, _, dishes = load_catalog_and_materials()
+    dish_catalog = catalog[catalog["food_name"].isin(dishes["ten_mon_an"])]
+    r = solve_menus(
+        dish_catalog, t, excluded_groups=[SEAFOOD], n_alternatives=1, avoid_fried=False
+    )
     assert r["feasible"], "phải tìm được thực đơn khả thi khi loại hải sản"
     foods = {it["food"] for it in r["alternatives"][0]["items"]}
     seafood_foods = set(CATALOG.loc[CATALOG["source_group"] == SEAFOOD, "food_name"])
@@ -142,8 +154,8 @@ def case_10_probability_chart_uses_seven_classifier_labels():
     return "Biểu đồ theo đủ bảy nhãn classifier"
 
 def case_11_dish_menu_has_three_or_four_items():
-    """Danh mục món ăn phải tạo thực đơn 3–4 món; cảnh báo nếu cần nới chất xơ."""
-    catalog, _, _, dishes = load_catalog_and_materials()
+    """Danh mục món ăn phải có đúng số món chính và 3–4 món tổng cộng."""
+    catalog, raw_materials, _, dishes = load_catalog_and_materials()
     dish_catalog = catalog[catalog["food_name"].isin(dishes["ten_mon_an"])]
     result = solve_menus(
         dish_catalog,
@@ -154,13 +166,33 @@ def case_11_dish_menu_has_three_or_four_items():
         max_items=4,
         allow_fiber_shortfall=True,
         avoid_fried=False,
+        main_meals=3,
     )
     assert result["feasible"], "phải tạo được phương án từ danh mục món ăn"
-    items = result["alternatives"][0]["items"]
+    alternative = result["alternatives"][0]
+    items = alternative["items"]
     assert 3 <= len(items) <= 4, "thực đơn phải có 3–4 món"
+    assert alternative["main_dish_count"] == 3
+    assert alternative["main_meals"] == 3
+    assert sum(item["meal_role"] == "Món chính" for item in items) == 3
+    assert not any(item["food"] in set(raw_materials["food_name"]) for item in items)
     if result.get("warnings"):
-        assert result["alternatives"][0]["totals"]["fiber"] < targets("Giảm cân")["fiber_min"]
-    return f"{len(items)} món; cảnh báo chất xơ: {bool(result.get('warnings'))}"
+        assert alternative["totals"]["fiber"] < targets("Giảm cân")["fiber_min"]
+    return f"{len(items)} món, đúng {alternative['main_dish_count']} món chính"
+
+
+def case_16_food_materials_and_dishes_are_classified():
+    """Nguyên liệu theo công thức, món ăn trực tiếp và vai trò món được phân biệt."""
+    catalog, raw_materials, _, _ = load_catalog_and_materials()
+    material_roles = raw_materials.set_index("food_name")
+    assert material_roles.loc["Bánh phở", "food_type"] == "Nguyên liệu chế biến"
+    assert material_roles.loc["Thịt thỏ", "food_type"] == "Nguyên liệu chế biến"
+    assert material_roles.loc["táo", "food_type"] == "Thực phẩm ăn trực tiếp"
+    assert material_roles.loc["CocaCola", "meal_role"] == "Giải khát"
+    dish_roles = catalog.set_index("food_name")["meal_role"]
+    assert dish_roles["Phở bò"] == "Món chính"
+    assert dish_roles["Chè đậu đen"] == "Món phụ"
+    return "Phân loại đúng nguyên liệu, thực phẩm trực tiếp và vai trò món ăn"
 
 def case_12_custom_recipe_is_saved_to_csv_database():
     """Món mới vào Favorite với ID riêng và công thức dùng đúng ID đó."""
@@ -415,7 +447,8 @@ CASES = [case_1_menu_matches_energy_target, case_2_exclude_seafood, case_3_goal_
          case_9_target_weight_goal, case_10_probability_chart_uses_seven_classifier_labels,
          case_11_dish_menu_has_three_or_four_items, case_12_custom_recipe_is_saved_to_csv_database,
          case_13_favorites_support_persistent_crud, case_14_deleting_favorite_clears_row_selection,
-         case_15_deleting_new_recipe_removes_linked_details]
+         case_15_deleting_new_recipe_removes_linked_details,
+         case_16_food_materials_and_dishes_are_classified]
 
 
 def test_all():

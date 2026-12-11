@@ -27,6 +27,28 @@ def _resolve_path(filename: str, preferred_path: str = None) -> str:
     return preferred_path or filename
 
 
+def _annotate_materials(raw_materials, ingredient_names=()):
+    ingredient_names = {str(name).strip() for name in ingredient_names}
+    ingredient_groups = ("thịt", "thủy sản", "ngũ cốc", "khoai củ", "trứng", "gia vị")
+    classified = raw_materials.copy()
+    classified["food_type"] = classified.apply(
+        lambda row: (
+            "Nguyên liệu chế biến"
+            if str(row.get("food_name", "")).strip() in ingredient_names
+            or any(
+                keyword in str(row.get("source_group", "")).casefold()
+                for keyword in ingredient_groups
+            )
+            else "Thực phẩm ăn trực tiếp"
+        ),
+        axis=1,
+    )
+    classified["meal_role"] = classified.apply(
+        lambda row: _classify_material_role(row), axis=1
+    )
+    return classified
+
+
 def load_catalog(path: str = None) -> pd.DataFrame:
     """Đọc danh mục nguyên liệu/thực phẩm từ file CSV và chuẩn hóa các trường số."""
     target_path = path or (C.FOOD_MATERIALS_PATH if C else "food_materials.csv")
@@ -55,8 +77,14 @@ def load_catalog(path: str = None) -> pd.DataFrame:
     price_cols = [c for c in df.columns if "price" in c.lower() or "cost" in c.lower()]
     if price_cols:
         df = df.drop(columns=price_cols)
-        
-    return df.reset_index(drop=True)
+
+    details_path = _resolve_path("ChiTietCongThuc.csv", C.CONG_THUC_PATH if C else None)
+    ingredient_names = ()
+    if os.path.exists(details_path):
+        details = pd.read_csv(details_path, encoding="utf-8-sig")
+        if "ten_nguyen_lieu" in details.columns:
+            ingredient_names = details["ten_nguyen_lieu"].dropna().astype(str).str.strip()
+    return _annotate_materials(df.reset_index(drop=True), ingredient_names)
 
 
 def load_recipes(raw_materials=None):
@@ -331,6 +359,10 @@ def load_catalog_and_materials(data_dir: str = None):
             df_ct = pd.read_csv(path_cong_thuc, encoding="utf-8-sig")
             df_ct.columns = [c.strip() for c in df_ct.columns]
             mat_dict = raw_materials.set_index("food_name").to_dict("index")
+            ingredient_names = set(
+                df_ct["ten_nguyen_lieu"].dropna().astype(str).str.strip()
+            )
+            raw_materials = _annotate_materials(raw_materials, ingredient_names)
             dishes = []
             
             for _, row_mon in df_mon.iterrows():
@@ -344,6 +376,7 @@ def load_catalog_and_materials(data_dir: str = None):
                 main_ing_g = -1.0
                 source_group = "Khác"
                 category = "Khác"
+                recipe_groups = set()
                 
                 if not recipe_items.empty:
                     for _, r_item in recipe_items.iterrows():
@@ -351,6 +384,7 @@ def load_catalog_and_materials(data_dir: str = None):
                         ing_g = float(r_item["khoi_luong_nguyen_lieu"])
                         if ing_name in mat_dict:
                             m_info = mat_dict[ing_name]
+                            recipe_groups.add(str(m_info.get("source_group", "")))
                             ratio = ing_g / 100.0
                             cal += m_info.get("calories", 0.0) * ratio
                             prot += m_info.get("protein", 0.0) * ratio
@@ -364,10 +398,15 @@ def load_catalog_and_materials(data_dir: str = None):
                                 category = m_info.get("category", source_group)
                 
                 scale_100g = 100.0 / kl_1_phan if kl_1_phan > 0 else 1.0
+                meal_role = _classify_dish_role(
+                    ten_mon, kl_1_phan, recipe_groups, source_group
+                )
                 dishes.append({
                     "food_name": ten_mon,
                     "source_group": source_group,
                     "category": category,
+                    "food_type": "Món chế biến",
+                    "meal_role": meal_role,
                     "khoi_luong_1_phan": kl_1_phan,
                     "calories": round(cal * scale_100g, 1),
                     "protein": round(prot * scale_100g, 1),
@@ -386,3 +425,37 @@ def load_catalog_and_materials(data_dir: str = None):
             ) from exc
             
     return raw_materials, raw_materials, recipes_dict, df_mon
+
+
+def _classify_material_role(row):
+    source_group = str(row.get("source_group", "")).strip().casefold()
+    category = str(row.get("category", "")).strip().casefold()
+    if "nước giải khát" in source_group:
+        return "Giải khát"
+    if row.get("food_type") == "Nguyên liệu chế biến":
+        return "Nguyên liệu"
+    if "đồ ngọt" in source_group or "đồ ngọt" in category:
+        return "Món phụ"
+    return "Món phụ"
+
+
+def _classify_dish_role(name, portion_g, recipe_groups, main_source_group):
+    name_lower = str(name).strip().casefold()
+    if "nước giải khát" in str(main_source_group).casefold() or any(
+        name_lower.startswith(prefix)
+        for prefix in ("nước ép", "nước ngọt", "nước dừa", "sinh tố", "trà ", "bia ", "rượu ")
+    ):
+        return "Giải khát"
+    if any(word in name_lower for word in ("chè", "kem", "bánh ngọt", "mứt", "kẹo")):
+        return "Món phụ"
+
+    groups = {group.casefold() for group in recipe_groups}
+    has_staple = any("ngũ cốc" in group or "khoai củ" in group for group in groups)
+    has_protein = any(
+        word in group
+        for group in groups
+        for word in ("thịt", "thủy sản", "trứng", "sữa", "hạt")
+    )
+    if portion_g >= 150 and (has_staple or has_protein):
+        return "Món chính"
+    return "Món phụ"

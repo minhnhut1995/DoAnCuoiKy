@@ -39,6 +39,7 @@ AVOID_KEYWORDS = ("chiên", "rán", "quay", "nướng mỡ")
 # Đa dạng thực đơn
 MIN_ITEMS = 4
 MIN_GROUPS = 3
+MAIN_MEALS_PER_DAY = 3
 
 # Đường dẫn linh hoạt (hỗ trợ cả môi trường sandbox, local và docker)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
