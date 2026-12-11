@@ -163,15 +163,20 @@ def case_11_dish_menu_has_three_or_four_items():
     return f"{len(items)} món; cảnh báo chất xơ: {bool(result.get('warnings'))}"
 
 def case_12_custom_recipe_is_saved_to_csv_database():
-    """Món mới và nguyên liệu mới được lưu vào hai bảng CSV với ID liên kết."""
-    from dss.config import CONG_THUC_PATH, MON_AN_PATH
+    """Món mới vào Favorite với ID riêng và công thức dùng đúng ID đó."""
+    from dss import config
+    from dss.food_data import load_recipes
+    from dss.config import CONG_THUC_PATH, FAVORITE_PATH, MON_AN_PATH
 
     with tempfile.TemporaryDirectory() as data_dir:
         mon_an_path = os.path.join(data_dir, "MonAn.csv")
+        favorite_path = os.path.join(data_dir, "Favorite.csv")
         recipe_path = os.path.join(data_dir, "ChiTietCongThuc.csv")
         shutil.copyfile(MON_AN_PATH, mon_an_path)
+        shutil.copyfile(FAVORITE_PATH, favorite_path)
         shutil.copyfile(CONG_THUC_PATH, recipe_path)
         original_recipes = pd.read_csv(recipe_path, encoding="utf-8-sig")
+        original_dishes = pd.read_csv(mon_an_path, encoding="utf-8-sig")
         previous_max_ingredient_id = original_recipes["ma_nguyen_lieu"].max()
 
         dish_id = save_recipe_to_csv(
@@ -183,27 +188,44 @@ def case_12_custom_recipe_is_saved_to_csv_database():
             ],
             mon_an_path=mon_an_path,
             recipe_path=recipe_path,
+            favorite_path=favorite_path,
         )
         dishes = pd.read_csv(mon_an_path, encoding="utf-8-sig")
+        favorites = pd.read_csv(favorite_path, encoding="utf-8-sig")
         recipes = pd.read_csv(recipe_path, encoding="utf-8-sig")
-        saved_recipe = recipes[recipes["ma_mon_an"] == dish_id]
-        assert dishes.iloc[-1]["ten_mon_an"] == "Món thử nghiệm"
+        saved_recipe = recipes[recipes["ma_mon_an"].astype(str) == dish_id]
+        assert dish_id.startswith("FAV-")
+        assert len(dishes) == len(original_dishes)
+        assert favorites.iloc[-1]["ten_mon_an"] == "Món thử nghiệm"
+        assert favorites.iloc[-1]["ma_mon_an"] == dish_id
         assert len(saved_recipe) == 2
         assert saved_recipe.loc[saved_recipe["ten_nguyen_lieu"] == "Cá hồi", "ma_nguyen_lieu"].iloc[0] > previous_max_ingredient_id
         assert saved_recipe.loc[saved_recipe["ten_nguyen_lieu"] == "Bánh phở", "ma_nguyen_lieu"].iloc[0] == 8
+        assert list(favorites.columns) == list(dishes.columns)
+        original_paths = (config.MON_AN_PATH, config.FAVORITE_PATH, config.CONG_THUC_PATH)
+        try:
+            config.MON_AN_PATH = mon_an_path
+            config.FAVORITE_PATH = favorite_path
+            config.CONG_THUC_PATH = recipe_path
+            loaded_recipes, loaded_dishes = load_recipes()
+            assert "Món thử nghiệm" in loaded_recipes
+            assert loaded_dishes.iloc[-1]["ma_mon_an"] == dish_id
+        finally:
+            config.MON_AN_PATH, config.FAVORITE_PATH, config.CONG_THUC_PATH = original_paths
         try:
             save_recipe_to_csv(
-                "Món thử nghiệm",
+                str(dishes.iloc[0]["ten_mon_an"]),
                 200,
                 [{"ten_nguyen_lieu": "Cá hồi", "khoi_luong_g": 200}],
                 mon_an_path=mon_an_path,
                 recipe_path=recipe_path,
+                favorite_path=favorite_path,
             )
         except ValueError as exc:
-            assert "đã tồn tại" in str(exc)
+            assert "MonAn" in str(exc)
         else:
-            raise AssertionError("Không được lưu trùng tên món ăn")
-    return "Món và công thức được ghi vào CSV với mã nguyên liệu hợp lệ"
+            raise AssertionError("Không được lưu món trùng tên MonAn")
+    return "Món được ghi vào Favorite với mã riêng và công thức liên kết chính xác"
 
 
 CASES = [case_1_menu_matches_energy_target, case_2_exclude_seafood, case_3_goal_changes_menu,

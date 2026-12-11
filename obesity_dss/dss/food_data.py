@@ -61,13 +61,14 @@ def load_catalog(path: str = None) -> pd.DataFrame:
 
 def load_recipes(raw_materials=None):
     """
-    Đọc MonAn.csv và ChiTietCongThuc.csv, trả về (recipes_dict, df_mon).
+    Đọc MonAn.csv, Favorite.csv và ChiTietCongThuc.csv, trả về (recipes_dict, df_mon).
     recipes_dict[ten_mon_an] = {'khoi_luong_1_phan': float, 'ingredients': [...]}
     """
     if raw_materials is None:
         raw_materials = load_catalog()
         
     path_mon_an = _resolve_path("MonAn.csv", C.MON_AN_PATH if C else None)
+    path_favorite = _resolve_path("Favorite.csv", C.FAVORITE_PATH if C else None)
     path_cong_thuc = _resolve_path("ChiTietCongThuc.csv", C.CONG_THUC_PATH if C else None)
     
     recipes_dict = {}
@@ -77,6 +78,12 @@ def load_recipes(raw_materials=None):
         try:
             df_mon = pd.read_csv(path_mon_an, encoding="utf-8-sig")
             df_mon.columns = [c.strip() for c in df_mon.columns]
+            if os.path.exists(path_favorite):
+                df_favorite = pd.read_csv(path_favorite, encoding="utf-8-sig")
+                df_favorite.columns = [c.strip() for c in df_favorite.columns]
+                if list(df_favorite.columns) != list(df_mon.columns):
+                    raise ValueError("Favorite.csv phải có cùng cấu trúc cột với MonAn.csv.")
+                df_mon = pd.concat([df_mon, df_favorite], ignore_index=True)
             df_ct = pd.read_csv(path_cong_thuc, encoding="utf-8-sig")
             df_ct.columns = [c.strip() for c in df_ct.columns]
             
@@ -115,10 +122,13 @@ def load_recipes(raw_materials=None):
     return recipes_dict, df_mon
 
 
-def save_recipe_to_csv(dish_name, portion_g, ingredients, mon_an_path=None, recipe_path=None):
-    """Append a user-created dish and recipe to the CSV-backed MonAn tables."""
+def save_recipe_to_csv(
+    dish_name, portion_g, ingredients, mon_an_path=None, recipe_path=None, favorite_path=None
+):
+    """Append a user-created dish to Favorite.csv and its ingredients to ChiTietCongThuc.csv."""
     mon_an_path = mon_an_path or (C.MON_AN_PATH if C else "MonAn.csv")
     recipe_path = recipe_path or (C.CONG_THUC_PATH if C else "ChiTietCongThuc.csv")
+    favorite_path = favorite_path or (C.FAVORITE_PATH if C else "Favorite.csv")
     name = str(dish_name).strip()
     portion = float(portion_g)
     if not name:
@@ -129,18 +139,27 @@ def save_recipe_to_csv(dish_name, portion_g, ingredients, mon_an_path=None, reci
         raise ValueError("Công thức phải có ít nhất một nguyên liệu.")
 
     dishes = pd.read_csv(mon_an_path, encoding="utf-8-sig")
+    favorites = pd.read_csv(favorite_path, encoding="utf-8-sig")
     recipes = pd.read_csv(recipe_path, encoding="utf-8-sig")
+    if list(favorites.columns) != list(dishes.columns):
+        raise ValueError("Favorite.csv phải có cùng cấu trúc cột với MonAn.csv.")
     existing_names = dishes["ten_mon_an"].astype(str).str.strip().str.casefold()
     if name.casefold() in set(existing_names):
         raise ValueError(f"Món ăn '{name}' đã tồn tại trong MonAn.")
+    favorite_names = favorites["ten_mon_an"].astype(str).str.strip().str.casefold()
+    if name.casefold() in set(favorite_names):
+        raise ValueError(f"Món ăn '{name}' đã tồn tại trong Favorite.")
 
     ingredient_ids = {}
     for _, row in recipes.drop_duplicates("ten_nguyen_lieu").iterrows():
         ingredient_ids[str(row["ten_nguyen_lieu"])] = int(row["ma_nguyen_lieu"])
     max_ingredient_id = pd.to_numeric(recipes["ma_nguyen_lieu"], errors="coerce").max()
-    max_dish_id = pd.to_numeric(dishes["ma_mon_an"], errors="coerce").max()
     next_ingredient_id = int(max_ingredient_id) if pd.notna(max_ingredient_id) else 0
-    next_dish_id = (int(max_dish_id) if pd.notna(max_dish_id) else 0) + 1
+    favorite_id_numbers = pd.to_numeric(
+        favorites["ma_mon_an"].astype(str).str.extract(r"^FAV-(\d+)$")[0],
+        errors="coerce",
+    )
+    next_dish_id = f"FAV-{(int(favorite_id_numbers.max()) if favorite_id_numbers.notna().any() else 0) + 1:06d}"
 
     recipe_rows = []
     seen_ingredients = set()
@@ -162,8 +181,8 @@ def save_recipe_to_csv(dish_name, portion_g, ingredients, mon_an_path=None, reci
             "khoi_luong_nguyen_lieu": grams,
         })
 
-    dishes = pd.concat([
-        dishes,
+    favorites = pd.concat([
+        favorites,
         pd.DataFrame([{
             "ma_mon_an": next_dish_id,
             "ten_mon_an": name,
@@ -173,13 +192,13 @@ def save_recipe_to_csv(dish_name, portion_g, ingredients, mon_an_path=None, reci
     recipes = pd.concat([recipes, pd.DataFrame(recipe_rows, columns=recipes.columns)], ignore_index=True)
 
     original_contents = {}
-    for path in (mon_an_path, recipe_path):
+    for path in (favorite_path, recipe_path):
         with open(path, "rb") as source:
             original_contents[path] = source.read()
     temporary_paths = {}
     replaced_paths = []
     try:
-        for path, frame in ((mon_an_path, dishes), (recipe_path, recipes)):
+        for path, frame in ((favorite_path, favorites), (recipe_path, recipes)):
             fd, temp_path = tempfile.mkstemp(prefix=".recipe-", suffix=".csv", dir=os.path.dirname(path) or ".")
             temporary_paths[path] = temp_path
             with os.fdopen(fd, "w", encoding="utf-8-sig", newline="") as output:

@@ -82,7 +82,18 @@ st.session_state.setdefault("menu_result", None)
 st.session_state.setdefault("schedule", {})
 st.session_state.setdefault("approved_plan", None)
 st.session_state.setdefault("custom_dishes", {})  # Lưu trữ các món ăn cá nhân hóa do người dùng tự thêm
-st.session_state.setdefault("favorite_dishes", {})
+favorite_database = {}
+if not df_mon.empty and {"ma_mon_an", "ten_mon_an", "khoi_luong_1_phan"}.issubset(df_mon.columns):
+    favorite_rows_from_db = df_mon[df_mon["ma_mon_an"].astype(str).str.startswith("FAV-")]
+    favorite_database = {
+        row["ten_mon_an"]: {
+            "ma_mon_an": str(row["ma_mon_an"]),
+            "ten_mon_an": row["ten_mon_an"],
+            "khoi_luong_1_phan": float(row["khoi_luong_1_phan"]),
+        }
+        for _, row in favorite_rows_from_db.iterrows()
+    }
+st.session_state.setdefault("favorite_dishes", favorite_database)
 st.session_state.setdefault("target_weight", None)
 st.session_state.setdefault(
     "target_weight_input",
@@ -456,11 +467,21 @@ else:
 
         tab_opt, tab_cat = st.tabs(["🧩 Đề xuất thực đơn", "🥗 Danh mục món ăn"])
         
-        # Lấy danh sách tên món ăn từ MonAn.csv và món ăn cá nhân hóa
-        monan_names = sorted(df_mon["ten_mon_an"].tolist()) if not df_mon.empty and "ten_mon_an" in df_mon.columns else []
+        # Tách món có sẵn khỏi món tự tạo trong Favorite.csv.
+        favorite_database_mask = (
+            df_mon["ma_mon_an"].astype(str).str.startswith("FAV-")
+            if not df_mon.empty and "ma_mon_an" in df_mon.columns
+            else pd.Series(dtype=bool)
+        )
+        monan_names = (
+            sorted(df_mon.loc[~favorite_database_mask, "ten_mon_an"].tolist())
+            if not df_mon.empty and "ten_mon_an" in df_mon.columns else []
+        )
         custom_dishes_dict = st.session_state.get("custom_dishes", {})
-        all_dish_options = sorted(list(set(monan_names + list(custom_dishes_dict.keys()))))
         favorite_dishes = st.session_state.get("favorite_dishes", {})
+        all_dish_options = sorted(list(set(
+            monan_names + list(favorite_dishes) + list(custom_dishes_dict.keys())
+        )))
         
         all_recipes_dict = dict(recipes_dict)
         for cname, cinfo in custom_dishes_dict.items():
@@ -612,7 +633,10 @@ else:
 
                 monan_ids = {}
                 if not df_mon.empty:
-                    monan_ids = dict(zip(df_mon["ten_mon_an"], df_mon["ma_mon_an"]))
+                    monan_ids = dict(zip(
+                        df_mon.loc[~favorite_database_mask, "ten_mon_an"],
+                        df_mon.loc[~favorite_database_mask, "ma_mon_an"],
+                    ))
                 if favorite_pick:
                     if favorite_pick not in monan_names:
                         st.info("Món ăn chưa tồn tại, vui lòng thêm công thức thủ công")
@@ -790,50 +814,38 @@ else:
                 for column, nutrient in zip(total_columns[2:], list(totals.values())[1:]):
                     column.markdown(f"**{nutrient:.1f}**")
 
-                recipe_signature = (
-                    new_dish_name.strip(),
-                    tuple(
-                        (ingredient, float(weight_state.get(ingredient, 0.0)))
-                        for ingredient in selected_ingredients
-                    ),
-                )
-                if st.button("🧮 Tính toán dinh dưỡng", key="calculate_new_recipe"):
-                    if not new_dish_name.strip():
-                        st.error("Vui lòng nhập tên món ăn.")
-                    elif not recipe_ingredients or totals["Khối lượng (g)"] <= 0:
-                        st.error("Vui lòng chọn nguyên liệu và nhập khối lượng lớn hơn 0.")
-                    else:
-                        st.session_state["calculated_new_recipe"] = {
-                            "signature": recipe_signature,
-                            "totals": totals,
-                        }
-                        st.success("Đã tính lại tổng khối lượng và thành phần dinh dưỡng.")
-
-                calculation = st.session_state.get("calculated_new_recipe", {})
+                dish_name = new_dish_name.strip()
                 name_conflict = (
-                    new_dish_name.strip() in monan_names
-                    and new_dish_name.strip() not in custom_dishes_dict
-                )
-                can_save = (
-                    calculation.get("signature") == recipe_signature
-                    and totals["Khối lượng (g)"] > 0
-                    and not name_conflict
+                    dish_name.casefold()
+                    in {str(name).strip().casefold() for name in monan_names}
                 )
                 if name_conflict:
                     st.warning("Tên món đã có trong danh mục MonAn. Vui lòng chọn tên khác.")
-                if st.button("💾 Lưu món ăn", type="primary", key="save_new_recipe", disabled=not can_save):
-                    dish_name = new_dish_name.strip()
-                    total_weight = totals["Khối lượng (g)"]
-                    try:
-                        save_recipe_to_csv(dish_name, total_weight, recipe_ingredients)
-                    except (OSError, ValueError) as exc:
-                        st.error(f"Không thể lưu món ăn vào danh mục: {exc}")
+                if st.button("💾 Lưu món ăn", type="primary", key="save_new_recipe"):
+                    if not dish_name:
+                        st.error("Vui lòng nhập tên món ăn.")
+                    elif not recipe_ingredients or totals["Khối lượng (g)"] <= 0:
+                        st.error("Vui lòng chọn nguyên liệu và nhập khối lượng lớn hơn 0.")
+                    elif name_conflict:
+                        st.error("Tên món đã có trong danh mục MonAn. Vui lòng chọn tên khác.")
                     else:
-                        st.session_state["custom_dishes"].pop(dish_name, None)
-                        st.session_state["calculated_new_recipe"] = {}
-                        get_catalog_and_materials_cached.clear()
-                        st.success(f"Đã lưu món ăn và công thức vào danh mục: **{dish_name}**.")
-                        st.rerun()
+                        total_weight = totals["Khối lượng (g)"]
+                        try:
+                            favorite_id = save_recipe_to_csv(
+                                dish_name, total_weight, recipe_ingredients
+                            )
+                        except (OSError, ValueError) as exc:
+                            st.error(f"Không thể lưu món ăn vào danh mục: {exc}")
+                        else:
+                            st.session_state["custom_dishes"].pop(dish_name, None)
+                            st.session_state["favorite_dishes"][dish_name] = {
+                                "ma_mon_an": favorite_id,
+                                "ten_mon_an": dish_name,
+                                "khoi_luong_1_phan": total_weight,
+                            }
+                            get_catalog_and_materials_cached.clear()
+                            st.success(f"Đã lưu món ăn vào Favorite và công thức: **{dish_name}**.")
+                            st.rerun()
 
     # CHỨC NĂNG 3
     elif page.startswith("3."):
