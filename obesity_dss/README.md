@@ -97,19 +97,23 @@ Nếu chưa huấn luyện mô hình, ứng dụng vẫn chạy: chức năng 1 
 
 Ở mục 1, kết quả dự đoán và BMI hiển thị cùng mục tiêu dinh dưỡng. Ở mục 2, đặt ràng buộc, chọn số bữa chính (1–4), chọn ưu tiên và bấm Tối ưu thực đơn để xem các phương án 3–4 món; mỗi phương án luôn có đúng một món chính cho mỗi bữa đã chọn, còn các món khác có thể là món phụ hoặc giải khát. Tab Danh mục món ăn gồm Món Ăn để thêm món có sẵn từ dropdown vào `Favorite.csv`, xem công thức, chỉnh sửa tên/khối lượng phần ăn hoặc xóa món khỏi Favorite và công thức liên kết; bảng và công thức được đọc trực tiếp từ CSV. Tab Công thức mới dùng để tạo món riêng, lưu vào `Favorite.csv` và công thức vào `ChiTietCongThuc.csv`. `Favorite.csv` có cùng cấu trúc cột với `MonAn.csv`, nhưng mã món dùng định dạng `FAV-000001` để phân biệt. Tên món tạo mới không được trùng với món trong `MonAn.csv`. Dữ liệu được lưu dùng chung trong danh mục ứng dụng; thư mục dữ liệu cần có quyền ghi. Bật tùy chọn sử dụng món yêu thích để tối ưu từ các món trong danh sách yêu thích. Nếu danh mục món ăn không đạt mục tiêu chất xơ trong giới hạn 3–4 món, ứng dụng sẽ cảnh báo và hiển thị phương án dự phòng cùng lượng chất xơ thực tế. Chọn ngày và bấm “Thêm thực đơn vào lịch trình” để lưu phương án trực tiếp. Ở mục 3, chọn ngày cụ thể để xem lịch trình và chi tiết dinh dưỡng.
 
-Ở mục 1, nhập cân nặng mục tiêu, ngày bắt đầu và thời gian lộ trình (tối thiểu 1 tuần); hệ thống tự hiển thị mục tiêu giảm cân, duy trì hoặc tăng cân. Nếu số tuần ngắn hơn mức tối thiểu ước tính theo giới hạn năng lượng của ứng dụng, hệ thống cảnh báo và tự nâng thời lượng lên mức đó. Calories và các ngưỡng đa lượng được tính lại theo lượng thay đổi cân nặng chia cho thời gian lộ trình. Bấm “Xác nhận mục tiêu” để lưu cân nặng và mục tiêu. Các thiết lập ngày bắt đầu và thời gian lộ trình được giữ trong phiên làm việc và dữ liệu JSON xuất/nhập. Biểu đồ xác suất hiển thị đủ 7 nhãn theo thứ tự classifier: thiếu cân, bình thường, thừa cân mức I/II và béo phì loại I/II/III.
+Ở mục 1, nhập cân nặng mục tiêu, ngày bắt đầu và thời gian lộ trình (tối thiểu 1 tuần); hệ thống tự hiển thị mục tiêu giảm cân, duy trì hoặc tăng cân. Nếu số tuần ngắn hơn mức tối thiểu ước tính theo giới hạn năng lượng của ứng dụng, hệ thống cảnh báo và tự nâng thời lượng lên mức đó. Calories và các ngưỡng đa lượng được tính lại theo lượng thay đổi cân nặng chia cho thời gian lộ trình. Bấm “Xác nhận mục tiêu” để lưu cân nặng và mục tiêu. Hồ sơ, mục tiêu và các chỉ số dinh dưỡng được lưu trong `data/personal.csv`; expander “Lưu trữ thông tin cá nhân” ở thanh bên cho phép xuất file CSV này hoặc tải CSV hợp lệ để đồng bộ lại. Biểu đồ xác suất hiển thị đủ 7 nhãn theo thứ tự classifier: thiếu cân, bình thường, thừa cân mức I/II và béo phì loại I/II/III.
 
 Ở mục 3, chọn tuần trong lộ trình rồi chọn ngày trên hàng Thứ Hai–Chủ Nhật. Ngày hiện tại hoặc đã qua hiển thị nhật ký món đã ăn; ngày tương lai hiển thị kế hoạch ăn uống. Có thể thêm món từ `MonAn.csv` và `Favorite.csv`; khối lượng mặc định lấy theo khẩu phần trong cơ sở dữ liệu nhưng có thể điều chỉnh. Biểu đồ cuối trang theo dõi calories, protein, chất béo, carbohydrate, chất xơ và cholesterol trong toàn bộ lộ trình; bật/tắt checkbox để chọn các chỉ số cần xem.
 
-## 7. Responsible DSS
+## 7. Dữ liệu hồ sơ cá nhân
 
-Hệ thống nêu rõ phạm vi đối tượng, không thay thế bác sĩ hay chuyên gia dinh dưỡng, và hiển thị cảnh báo ở mọi kết quả đánh giá. Mô hình học máy được huấn luyện trên dữ liệu chủ yếu là dữ liệu tổng hợp, nên không dùng để chẩn đoán cá nhân. Hồ sơ, lịch trình và phê duyệt chỉ tồn tại trong phiên làm việc; món ăn do người dùng tạo được ghi vào các file CSV danh mục và dùng chung trong ứng dụng. Ngân sách không còn là ràng buộc trên giao diện vì giá thay đổi theo thị trường, và bản thân dữ liệu giá hiện chỉ là ước tính.
+Sau khi gửi khảo sát, ứng dụng lưu hồ sơ vào `data/personal.csv`; khi xác nhận mục tiêu dinh dưỡng, ứng dụng cập nhật cân nặng mục tiêu, mục tiêu, ngày bắt đầu, thời lượng và các chỉ tiêu dinh dưỡng đã tính. Khi mở lại khảo sát, biểu mẫu điền sẵn dữ liệu đã lưu; có thể tải `personal.csv` ngay tại giao diện khởi đầu hoặc trong khu vực lưu trữ ở thanh bên. Các trang thực đơn và lịch trình tự dùng hồ sơ/mục tiêu đã nạp từ file này. Đây là một hồ sơ dùng chung trên máy chạy ứng dụng; người truy cập cùng ứng dụng có thể dùng hoặc thay thế dữ liệu đó. File được loại khỏi Git vì chứa thông tin sức khỏe cá nhân. Sao lưu hoặc xóa file để quản lý dữ liệu đã lưu.
 
-## 8. Giới hạn
+## 8. Responsible DSS
+
+Hệ thống nêu rõ phạm vi đối tượng, không thay thế bác sĩ hay chuyên gia dinh dưỡng, và hiển thị cảnh báo ở mọi kết quả đánh giá. Mô hình học máy được huấn luyện trên dữ liệu chủ yếu là dữ liệu tổng hợp, nên không dùng để chẩn đoán cá nhân. Hồ sơ và mục tiêu dùng chung được lưu trong `data/personal.csv`; lịch trình và phê duyệt chỉ tồn tại trong phiên làm việc. Món ăn do người dùng tạo được ghi vào các file CSV danh mục và dùng chung trong ứng dụng. Ngân sách không còn là ràng buộc trên giao diện vì giá thay đổi theo thị trường, và bản thân dữ liệu giá hiện chỉ là ước tính.
+
+## 9. Giới hạn
 
 Thực đơn tối ưu theo một ngày, chưa chia theo sáng, trưa, tối và bữa phụ, và chưa có thực đơn theo tuần. Mục tiêu năng lượng dùng công thức ước tính, không đo trực tiếp chuyển hóa cơ bản. Dữ liệu thực phẩm còn ít món và chủ yếu là món phổ biến, chưa bao phủ đầy đủ. Lịch trình không được lưu lâu dài. Mô hình học máy có độ chính xác phụ thuộc chất lượng dữ liệu tổng hợp.
 
-## 9. Tài liệu tham khảo
+## 10. Tài liệu tham khảo
 
 Mifflin, M. D., et al. (1990). A new predictive equation for resting energy expenditure in healthy individuals. American Journal of Clinical Nutrition, 51(2), 241–247.
 

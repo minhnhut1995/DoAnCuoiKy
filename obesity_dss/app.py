@@ -1,4 +1,5 @@
 """Ứng dụng Streamlit: Hệ hỗ trợ quyết định dinh dưỡng (Đã loại bỏ toàn bộ mục giá/chi phí)."""
+import hashlib
 import json
 from datetime import date, timedelta
 import altair as alt
@@ -25,6 +26,7 @@ try:
     )
     from dss.classifier import load_bundle, predict, probabilities_in_label_order, risk_factors
     from dss.optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
+    from dss.personal_data import load_personal, load_personal_csv, save_personal
 except ImportError:
     import config as C
     from food_data import (
@@ -45,6 +47,7 @@ except ImportError:
     )
     from classifier import load_bundle, predict, probabilities_in_label_order, risk_factors
     from optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
+    from personal_data import load_personal, load_personal_csv, save_personal
 
 
 ### ---------------------------------------------------------\n### STYLING & PAGE CONFIG\n### ---------------------------------------------------------\
@@ -127,10 +130,17 @@ FAF_OPTS = {"Không tập": 0, "1–2 ngày/tuần": 1, "3–4 ngày/tuần": 2,
 TUE_OPTS = {"0–2 giờ/ngày": 0, "3–5 giờ/ngày": 1, "Trên 5 giờ/ngày": 2}
 CH2O_OPTS = {"Dưới 1 lít": 1, "1–2 lít": 2, "Trên 2 lít": 3}
 FCVC_OPTS = {"Hiếm khi": 1, "Thỉnh thoảng": 2, "Thường xuyên": 3}
-st.session_state.setdefault("profile", None)
+persisted_personal = load_personal(C.PERSONAL_PATH)
+st.session_state.setdefault(
+    "profile", persisted_personal["profile"] if persisted_personal else None
+)
 st.session_state.setdefault("assessment", None)
-st.session_state.setdefault("targets", None)
-st.session_state.setdefault("goal", "Giảm cân")
+st.session_state.setdefault(
+    "targets", persisted_personal["targets"] if persisted_personal else None
+)
+st.session_state.setdefault(
+    "goal", persisted_personal["goal"] if persisted_personal else "Giảm cân"
+)
 st.session_state.setdefault("menu_result", None)
 st.session_state.setdefault("schedule", {})
 st.session_state.setdefault("approved_plan", None)
@@ -139,14 +149,31 @@ st.session_state.setdefault("favorite_dishes", {})
 st.session_state["favorite_dishes"] = {
     item["ten_mon_an"]: item for item in favorite_database.values()
 }
-st.session_state.setdefault("target_weight", None)
+st.session_state.setdefault(
+    "target_weight",
+    persisted_personal["target_weight"] if persisted_personal else None,
+)
 st.session_state.setdefault(
     "target_weight_input",
-    float(st.session_state["target_weight"] or DEFAULT_PROFILE["Weight"]),
+    float(
+        st.session_state["target_weight"]
+        or (persisted_personal["profile"]["Weight"] if persisted_personal else DEFAULT_PROFILE["Weight"])
+    ),
 )
-st.session_state.setdefault("target_start_date", date.today())
-st.session_state.setdefault("target_duration_weeks", 1)
+st.session_state.setdefault(
+    "target_start_date",
+    persisted_personal["target_start_date"] if persisted_personal else date.today(),
+)
+st.session_state.setdefault(
+    "target_duration_weeks",
+    persisted_personal["target_duration_weeks"] if persisted_personal else 1,
+)
+st.session_state.setdefault("target_start_date_input", st.session_state["target_start_date"])
+st.session_state.setdefault(
+    "target_duration_weeks_input", st.session_state["target_duration_weeks"]
+)
 st.session_state.setdefault("target_duration_warning", None)
+st.session_state.setdefault("_personal_initialized", False)
 st.session_state.setdefault("excluded_material_names", [])
 st.session_state.setdefault("excluded_dish_names", [])
 
@@ -166,6 +193,12 @@ migrate_legacy_schedule()
 def yn(v):
     return "yes" if v == "Có" else "no"
 
+def option_index(options, value, default=0):
+    return next(
+        (index for index, option_value in enumerate(options.values()) if option_value == value),
+        default,
+    )
+
 def get_current_catalog():
     """Tổng hợp catalog gốc và danh sách món ăn cá nhân hóa do người dùng thêm."""
     custom = st.session_state.get("custom_dishes", {})
@@ -174,6 +207,34 @@ def get_current_catalog():
     custom_df = pd.DataFrame(list(custom.values()))
     combined = pd.concat([custom_df, base_catalog], ignore_index=True).drop_duplicates(subset=["food_name"])
     return combined.reset_index(drop=True)
+
+def persist_confirmed_personal_data():
+    save_personal(
+        C.PERSONAL_PATH,
+        st.session_state["profile"],
+        st.session_state["target_weight"],
+        st.session_state["goal"],
+        st.session_state["target_start_date"],
+        st.session_state["target_duration_weeks"],
+        st.session_state["targets"],
+    )
+
+def apply_personal_record(personal):
+    profile = personal["profile"]
+    st.session_state["profile"] = profile
+    st.session_state["target_weight"] = personal["target_weight"]
+    st.session_state["target_weight_input"] = personal["target_weight"]
+    st.session_state["goal"] = personal["goal"]
+    st.session_state["target_start_date"] = personal["target_start_date"]
+    st.session_state["target_start_date_input"] = personal["target_start_date"]
+    st.session_state["target_duration_weeks"] = personal["target_duration_weeks"]
+    st.session_state["target_duration_weeks_input"] = personal[
+        "target_duration_weeks"
+    ]
+    st.session_state["target_duration_warning"] = None
+    st.session_state["menu_result"] = None
+    st.session_state["approved_plan"] = None
+    process_profile_submission(profile)
 
 def process_profile_submission(p_dict):
     if not isinstance(p_dict, dict):
@@ -199,6 +260,7 @@ def process_profile_submission(p_dict):
     if minimum_weeks is not None and duration_weeks < minimum_weeks:
         duration_weeks = minimum_weeks
         st.session_state["target_duration_weeks"] = minimum_weeks
+        st.session_state["target_duration_weeks_input"] = minimum_weeks
         st.session_state["target_duration_warning"] = minimum_weeks
     eligible, _ = check_age_eligibility(int(pr.get("Age", 32)))
     
@@ -260,6 +322,15 @@ def process_profile_submission(p_dict):
         st.session_state["targets"] = t
     else:
         st.session_state["targets"] = None
+    persist_confirmed_personal_data()
+    st.session_state["_personal_initialized"] = True
+
+if (
+    st.session_state["profile"] is not None
+    and not st.session_state["_personal_initialized"]
+):
+    process_profile_submission(st.session_state["profile"])
+    st.session_state["_personal_initialized"] = True
 
 def day_totals(items):
     keys = ["kcal", "protein", "fat", "carb", "fiber", "chol"]
@@ -337,37 +408,105 @@ catalog = get_current_catalog()
 
 if st.session_state["profile"] is None:
     st.markdown("## 📋 Khảo Sát Thông Tin Cá Nhân & Dinh Dưỡng")
-    st.info("💡 Vui lòng điền thông tin khảo sát trực tiếp hoặc tải lên file JSON phiên làm việc cũ để bắt đầu.")
+    st.info("💡 Điền khảo sát hoặc tải lên personal.csv để khôi phục hồ sơ đã lưu.")
 
-    tab_input, tab_upload = st.tabs(["📝 Điền thông tin khảo sát trực tiếp", "📤 Tải lên thông tin cá nhân (JSON)"])
+    tab_input, tab_upload = st.tabs(["📝 Điền thông tin khảo sát trực tiếp", "📤 Tải lên hồ sơ"])
 
     with tab_input:
-        p = DEFAULT_PROFILE
+        saved_profile = persisted_personal["profile"] if persisted_personal else {}
+        p = {**DEFAULT_PROFILE, **saved_profile}
         with st.form("initial_survey_form"):
             c1, c2 = st.columns(2)
             with c1:
                 st.subheader("1. Thông tin nhân trắc")
                 age = st.slider("Tuổi", C.AGE_MIN, C.AGE_MAX, p["Age"])
-                gender = st.selectbox("Giới tính", ["Nam", "Nữ"], index=0 if p["Gender"] == "Nam" else 1)
+                gender = st.selectbox(
+                    "Giới tính",
+                    ["Nam", "Nữ"],
+                    index=0 if p["Gender"] == "Nam" else 1,
+                )
                 height = st.number_input("Chiều cao (cm)", 120.0, 220.0, float(p["Height_cm"]), 0.5)
                 weight = st.number_input("Cân nặng (kg)", 30.0, 200.0, float(p["Weight"]), 0.5)
                 waist = st.number_input("Vòng eo (cm)", 50.0, 150.0, float(p["waist"]), 0.5)
                 hip = st.number_input("Vòng mông (cm)", 60.0, 160.0, float(p["hip"]), 0.5)
-                activity = st.selectbox("Mức độ vận động", list(C.ACTIVITY_LEVELS.keys()), index=1)
+                activity_options = list(C.ACTIVITY_LEVELS)
+                activity = st.selectbox(
+                    "Mức độ vận động",
+                    activity_options,
+                    index=activity_options.index(p["activity"])
+                    if p["activity"] in activity_options
+                    else 1,
+                )
             with c2:
                 st.subheader("2. Thói quen sinh hoạt")
-                fcvc_lbl = st.radio("Tần suất ăn rau xanh", list(FCVC_OPTS.keys()), index=1, horizontal=True)
+                fcvc_options = list(FCVC_OPTS)
+                fcvc_lbl = st.radio(
+                    "Tần suất ăn rau xanh",
+                    fcvc_options,
+                    index=option_index(FCVC_OPTS, p["FCVC"], 1),
+                    horizontal=True,
+                )
                 ncp = st.select_slider("Số bữa chính mỗi ngày", options=[1, 2, 3, 4], value=int(p["NCP"]))
-                ch2o_lbl = st.radio("Lượng nước uống mỗi ngày", list(CH2O_OPTS.keys()), index=1, horizontal=True)
-                faf_lbl = st.selectbox("Tần suất vận động thể chất", list(FAF_OPTS.keys()), index=1)
-                tue_lbl = st.selectbox("Thời gian dùng thiết bị điện tử", list(TUE_OPTS.keys()), index=1)
-                favc = st.radio("Thường ăn đồ nhiều calo?", ["Không", "Có"], index=0, horizontal=True)
-                caec_lbl = st.selectbox("Tần suất ăn vặt", list(CAEC_OPTS.keys()), index=1)
-                calc_lbl = st.selectbox("Tần suất uống rượu bia", list(CAEC_OPTS.keys()), index=1)
-                smoke = st.radio("Hút thuốc lá?", ["Không", "Có"], index=0, horizontal=True)
-                scc = st.radio("Chủ động theo dõi calo?", ["Không", "Có"], index=0, horizontal=True)
-                mtrans_lbl = st.selectbox("Phương tiện di chuyển chính", list(MTRANS_OPTS.keys()), index=0)
-                family = st.radio("Tiền sử gia đình béo phì?", ["Không", "Có"], index=1, horizontal=True)
+                ch2o_options = list(CH2O_OPTS)
+                ch2o_lbl = st.radio(
+                    "Lượng nước uống mỗi ngày",
+                    ch2o_options,
+                    index=option_index(CH2O_OPTS, p["CH2O"], 1),
+                    horizontal=True,
+                )
+                faf_options = list(FAF_OPTS)
+                faf_lbl = st.selectbox(
+                    "Tần suất vận động thể chất",
+                    faf_options,
+                    index=option_index(FAF_OPTS, p["FAF"], 1),
+                )
+                tue_options = list(TUE_OPTS)
+                tue_lbl = st.selectbox(
+                    "Thời gian dùng thiết bị điện tử",
+                    tue_options,
+                    index=option_index(TUE_OPTS, p["TUE"], 1),
+                )
+                favc = st.radio(
+                    "Thường ăn đồ nhiều calo?",
+                    ["Không", "Có"],
+                    index=1 if p["FAVC"] == "yes" else 0,
+                    horizontal=True,
+                )
+                caec_options = list(CAEC_OPTS)
+                caec_lbl = st.selectbox(
+                    "Tần suất ăn vặt",
+                    caec_options,
+                    index=option_index(CAEC_OPTS, p["CAEC"], 1),
+                )
+                calc_lbl = st.selectbox(
+                    "Tần suất uống rượu bia",
+                    caec_options,
+                    index=option_index(CAEC_OPTS, p["CALC"], 1),
+                )
+                smoke = st.radio(
+                    "Hút thuốc lá?",
+                    ["Không", "Có"],
+                    index=1 if p["SMOKE"] == "yes" else 0,
+                    horizontal=True,
+                )
+                scc = st.radio(
+                    "Chủ động theo dõi calo?",
+                    ["Không", "Có"],
+                    index=1 if p["SCC"] == "yes" else 0,
+                    horizontal=True,
+                )
+                mtrans_options = list(MTRANS_OPTS)
+                mtrans_lbl = st.selectbox(
+                    "Phương tiện di chuyển chính",
+                    mtrans_options,
+                    index=option_index(MTRANS_OPTS, p["MTRANS"], 0),
+                )
+                family = st.radio(
+                    "Tiền sử gia đình béo phì?",
+                    ["Không", "Có"],
+                    index=1 if p["family_history_with_overweight"] == "yes" else 0,
+                    horizontal=True,
+                )
 
             submitted = st.form_submit_button("🚀 Submit & Chuyển Sang Đánh Giá Dinh Dưỡng", type="primary", use_container_width=True)
 
@@ -384,42 +523,32 @@ if st.session_state["profile"] is None:
             st.rerun()
 
     with tab_upload:
-        st.write("Nếu bạn đã có file phiên làm việc cũ (JSON), hãy tải lên bên dưới:")
-        uploaded_file = st.file_uploader("📤 Tải lên file JSON thông tin cá nhân", type=["json"], key="initial_json_uploader")
-        if uploaded_file is not None:
+        st.write("Tải lên personal.csv đã xuất từ ứng dụng để nạp và đồng bộ hồ sơ.")
+        uploaded_file = st.file_uploader(
+            "📤 Tải lên personal.csv",
+            type=["csv"],
+            key="initial_personal_csv_uploader",
+        )
+        if uploaded_file is None:
+            st.session_state.pop("_initial_personal_csv_signature", None)
+        else:
+            uploaded_bytes = uploaded_file.getvalue()
+            upload_signature = hashlib.sha256(uploaded_bytes).hexdigest()
+            already_imported = (
+                st.session_state.get("_initial_personal_csv_signature")
+                == upload_signature
+            )
+        if uploaded_file is not None and not already_imported:
             try:
-                imported = json.load(uploaded_file)
-                if isinstance(imported, dict) and "profile" in imported and imported["profile"] is not None:
-                    st.session_state["profile"] = imported["profile"]
-                    process_profile_submission(imported["profile"])
-                if "goal" in imported: st.session_state["goal"] = imported["goal"]
-                if "targets" in imported: st.session_state["targets"] = imported["targets"]
-                if "schedule" in imported: st.session_state["schedule"] = imported["schedule"]
-                if "approved_plan" in imported: st.session_state["approved_plan"] = imported["approved_plan"]
-                if "custom_dishes" in imported: st.session_state["custom_dishes"] = imported["custom_dishes"]
-                if "favorite_dishes" in imported: st.session_state["favorite_dishes"] = imported["favorite_dishes"]
-                if imported.get("target_weight") is not None:
-                    st.session_state["target_weight"] = float(imported["target_weight"])
-                    st.session_state["target_weight_input"] = float(imported["target_weight"])
-                if imported.get("target_start_date"):
-                    st.session_state["target_start_date"] = date.fromisoformat(
-                        str(imported["target_start_date"])
-                    )
-                if imported.get("target_duration_weeks") is not None:
-                    duration_weeks = int(imported["target_duration_weeks"])
-                    if duration_weeks < 1:
-                        raise ValueError("Thời gian lộ trình phải từ 1 tuần trở lên.")
-                    st.session_state["target_duration_weeks"] = duration_weeks
-                if "excluded_material_names" in imported:
-                    st.session_state["excluded_material_names"] = imported["excluded_material_names"]
-                if "excluded_dish_names" in imported:
-                    st.session_state["excluded_dish_names"] = imported["excluded_dish_names"]
-                if st.session_state["profile"] is not None:
-                    process_profile_submission(st.session_state["profile"])
-                st.success("🎉 Khôi phục dữ liệu cá nhân thành công!")
+                personal = load_personal_csv(uploaded_bytes, uploaded_file.name)
+                if personal is None:
+                    raise ValueError("File CSV không có hồ sơ cá nhân.")
+                apply_personal_record(personal)
+                st.session_state["_initial_personal_csv_signature"] = upload_signature
+                st.success("🎉 Đã nạp hồ sơ và đồng bộ vào personal.csv.")
                 st.rerun()
-            except Exception as e:
-                st.error(f"Lỗi khi đọc file JSON: {e}")
+            except (OSError, ValueError) as e:
+                st.error(f"Không thể nạp hồ sơ CSV: {e}")
 
 else:
     st.sidebar.title("🥗 Menu Chức Năng")
@@ -454,64 +583,45 @@ else:
         st.rerun()
 
     st.sidebar.markdown("---")
-    with st.sidebar.expander("💾 Lưu & Khôi phục dữ liệu"):
-        export_data = {
-            "profile": st.session_state["profile"],
-            "goal": st.session_state["goal"],
-            "targets": st.session_state["targets"],
-            "schedule": st.session_state["schedule"],
-            "approved_plan": st.session_state["approved_plan"],
-            "custom_dishes": st.session_state["custom_dishes"],
-            "favorite_dishes": st.session_state["favorite_dishes"],
-            "target_weight": st.session_state["target_weight"],
-            "target_start_date": st.session_state["target_start_date"].isoformat(),
-            "target_duration_weeks": st.session_state["target_duration_weeks"],
-            "excluded_material_names": st.session_state["excluded_material_names"],
-            "excluded_dish_names": st.session_state["excluded_dish_names"],
-        }
-        json_str = json.dumps(export_data, ensure_ascii=False, indent=2)
-        st.download_button(
-            label="📥 Xuất dữ liệu (JSON)",
-            data=json_str,
-            file_name=f"dss_session_{date.today().isoformat()}.json",
-            mime="application/json",
-            use_container_width=True
-        )
-
-        up_file = st.file_uploader("📤 Tải lên file JSON", type=["json"], key="sb_json_uploader")
-        if up_file is not None:
+    with st.sidebar.expander("💾 Lưu trữ thông tin cá nhân"):
+        with open(C.PERSONAL_PATH, "rb") as personal_file:
+            personal_csv = personal_file.read()
+        export_col, upload_col = st.columns(2)
+        with export_col:
+            st.download_button(
+                label="📥 Xuất file",
+                data=personal_csv,
+                file_name="personal.csv",
+                mime="text/csv",
+                use_container_width=True,
+            )
+        with upload_col:
+            up_file = st.file_uploader(
+                "📤 Tải lên",
+                type=["csv"],
+                key="sb_personal_csv_uploader",
+            )
+        already_imported = False
+        if up_file is None:
+            st.session_state.pop("_personal_csv_import_signature", None)
+        else:
+            upload_bytes = up_file.getvalue()
+            upload_signature = hashlib.sha256(upload_bytes).hexdigest()
+            already_imported = (
+                st.session_state.get("_personal_csv_import_signature")
+                == upload_signature
+            )
+        if up_file is not None and not already_imported:
             try:
-                imp = json.load(up_file)
-                if isinstance(imp, dict) and "profile" in imp and imp["profile"] is not None:
-                    st.session_state["profile"] = imp["profile"]
-                    process_profile_submission(imp["profile"])
-                if "goal" in imp: st.session_state["goal"] = imp["goal"]
-                if "targets" in imp: st.session_state["targets"] = imp["targets"]
-                if "schedule" in imp: st.session_state["schedule"] = imp["schedule"]
-                if "approved_plan" in imp: st.session_state["approved_plan"] = imp["approved_plan"]
-                if "custom_dishes" in imp: st.session_state["custom_dishes"] = imp["custom_dishes"]
-                if imp.get("target_weight") is not None:
-                    st.session_state["target_weight"] = float(imp["target_weight"])
-                    st.session_state["target_weight_input"] = float(imp["target_weight"])
-                if imp.get("target_start_date"):
-                    st.session_state["target_start_date"] = date.fromisoformat(
-                        str(imp["target_start_date"])
-                    )
-                if imp.get("target_duration_weeks") is not None:
-                    duration_weeks = int(imp["target_duration_weeks"])
-                    if duration_weeks < 1:
-                        raise ValueError("Thời gian lộ trình phải từ 1 tuần trở lên.")
-                    st.session_state["target_duration_weeks"] = duration_weeks
-                if "excluded_material_names" in imp:
-                    st.session_state["excluded_material_names"] = imp["excluded_material_names"]
-                if "excluded_dish_names" in imp:
-                    st.session_state["excluded_dish_names"] = imp["excluded_dish_names"]
-                if st.session_state["profile"] is not None:
-                    process_profile_submission(st.session_state["profile"])
-                st.success("🎉 Khôi phục dữ liệu thành công!")
+                personal = load_personal_csv(upload_bytes, up_file.name)
+                if personal is None:
+                    raise ValueError("File CSV không có hồ sơ cá nhân.")
+                apply_personal_record(personal)
+                st.session_state["_personal_csv_import_signature"] = upload_signature
+                st.success("🎉 Đã nạp hồ sơ và đồng bộ vào personal.csv.")
                 st.rerun()
-            except Exception as e:
-                st.error(f"Lỗi đọc file JSON: {e}")
+            except (OSError, ValueError) as e:
+                st.error(f"Không thể nạp hồ sơ CSV: {e}")
 
     st.sidebar.markdown("---")
     st.sidebar.markdown("**Thành viên Nhóm 9**")
@@ -567,14 +677,14 @@ else:
         )
         duration_adjusted = False
         if minimum_weeks is not None:
-            requested_weeks = int(st.session_state["target_duration_weeks"])
+            requested_weeks = int(st.session_state["target_duration_weeks_input"])
             if requested_weeks < minimum_weeks:
-                st.session_state["target_duration_weeks"] = minimum_weeks
+                st.session_state["target_duration_weeks_input"] = minimum_weeks
                 duration_adjusted = True
         with c_start:
             st.date_input(
                 "Thời gian bắt đầu",
-                key="target_start_date",
+                key="target_start_date_input",
             )
         with c_duration:
             st.number_input(
@@ -583,10 +693,10 @@ else:
                 max_value=max(
                     1000,
                     minimum_weeks or 1000,
-                    int(st.session_state["target_duration_weeks"]),
+                    int(st.session_state["target_duration_weeks_input"]),
                 ),
                 step=1,
-                key="target_duration_weeks",
+                key="target_duration_weeks_input",
             )
         if duration_adjusted:
             st.warning(
@@ -599,7 +709,7 @@ else:
                 "Không thể lập lộ trình giảm cân an toàn với mục tiêu hiện tại vì "
                 "TDEE không cao hơn mức năng lượng tối thiểu cho phép."
             )
-        duration_weeks = int(st.session_state["target_duration_weeks"])
+        duration_weeks = int(st.session_state["target_duration_weeks_input"])
         daily_kcal_adjustment = (
             daily_kcal_adjustment_for_duration(
                 current_weight, target_weight, duration_weeks
@@ -614,8 +724,23 @@ else:
         ):
             st.session_state["target_weight"] = float(weight_goal)
             st.session_state["goal"] = suggested_goal
+            st.session_state["target_start_date"] = st.session_state[
+                "target_start_date_input"
+            ]
+            st.session_state["target_duration_weeks"] = duration_weeks
             st.session_state["menu_result"] = None
             st.session_state["approved_plan"] = None
+            confirmed_targets = build_targets(
+                pr.get("Gender", "Nam"),
+                pr.get("Age", 32),
+                pr.get("Height_cm", 168.0),
+                current_weight,
+                activity,
+                suggested_goal,
+                daily_kcal_adjustment=daily_kcal_adjustment,
+            )
+            st.session_state["targets"] = confirmed_targets
+            persist_confirmed_personal_data()
             st.success(
                 f"Đã xác nhận: **{suggested_goal}** với cân nặng mục tiêu "
                 f"**{weight_goal:.1f} kg** trong **{duration_weeks} tuần**."
@@ -632,8 +757,6 @@ else:
             goal,
             daily_kcal_adjustment=daily_kcal_adjustment,
         )
-        st.session_state["targets"] = t
-
         st.markdown("##### Năng lượng & Vi/Đa lượng mục tiêu hằng ngày")
         st.caption(
             "Calories và đa lượng được ước tính theo mức thay đổi cân nặng trong "

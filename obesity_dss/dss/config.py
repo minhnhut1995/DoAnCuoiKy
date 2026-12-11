@@ -51,5 +51,6 @@ FOOD_MATERIALS_PATH = os.path.join(DATA_DIR, "food_materials.csv")
 MON_AN_PATH = os.path.join(DATA_DIR, "MonAn.csv")
 FAVORITE_PATH = os.path.join(DATA_DIR, "Favorite.csv")
 CONG_THUC_PATH = os.path.join(DATA_DIR, "ChiTietCongThuc.csv")
+PERSONAL_PATH = os.path.join(DATA_DIR, "personal.csv")
 CATALOG_PATH = FOOD_MATERIALS_PATH
 MODELS_DIR = os.path.join(ROOT, "models")

@@ -9,6 +9,7 @@ import os
 import shutil
 import sys
 import tempfile
+from contextlib import contextmanager
 import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -29,6 +30,19 @@ from dss.optimizer import filter_foods, solve_menus
 SEAFOOD = "Thủy sản và sản phẩm chế biến"
 CATALOG = load_catalog()
 PROFILE = dict(sex="Nam", age=32, height=168, weight=76.5, activity="Vận động nhẹ (tập 1-3 ngày/tuần)")
+
+
+@contextmanager
+def temporary_personal_csv():
+    from dss import config
+
+    original_path = config.PERSONAL_PATH
+    with tempfile.TemporaryDirectory() as data_dir:
+        config.PERSONAL_PATH = os.path.join(data_dir, "personal.csv")
+        try:
+            yield
+        finally:
+            config.PERSONAL_PATH = original_path
 
 
 def targets(goal):
@@ -290,26 +304,27 @@ def case_19_short_ui_duration_is_automatically_extended():
         "hip": 100.0,
         "activity": PROFILE["activity"],
     }
-    at = AppTest.from_file(os.path.join(ROOT, "app.py"))
-    at.session_state["profile"] = profile
-    at.session_state["target_weight"] = 70.0
-    at.session_state["target_weight_input"] = 70.0
-    at.session_state["target_duration_weeks"] = 1
-    at.run()
+    with temporary_personal_csv():
+        at = AppTest.from_file(os.path.join(ROOT, "app.py"))
+        at.session_state["profile"] = profile
+        at.session_state["target_weight"] = 70.0
+        at.session_state["target_weight_input"] = 70.0
+        at.session_state["target_duration_weeks"] = 1
+        at.run()
 
-    minimum_weeks = minimum_safe_duration_weeks(
-        "Nam", 32, 168.0, 76.5, 70.0, PROFILE["activity"]
-    )
-    assert minimum_weeks is not None
-    assert at.session_state["target_duration_weeks"] == minimum_weeks
-    assert any("Đã tự điều chỉnh" in warning.value for warning in at.warning)
-    adjustment = daily_kcal_adjustment_for_duration(76.5, 70.0, minimum_weeks)
-    expected = build_targets(
-        "Nam", 32, 168.0, 76.5, PROFILE["activity"], "Giảm cân",
-        daily_kcal_adjustment=adjustment,
-    )
-    assert at.session_state["targets"]["kcal"] == expected["kcal"]
-    assert at.session_state["targets"]["protein_min"] == expected["protein_min"]
+        minimum_weeks = minimum_safe_duration_weeks(
+            "Nam", 32, 168.0, 76.5, 70.0, PROFILE["activity"]
+        )
+        assert minimum_weeks is not None
+        assert at.session_state["target_duration_weeks_input"] == minimum_weeks
+        assert any("Đã tự điều chỉnh" in warning.value for warning in at.warning)
+        adjustment = daily_kcal_adjustment_for_duration(76.5, 70.0, minimum_weeks)
+        expected = build_targets(
+            "Nam", 32, 168.0, 76.5, PROFILE["activity"], "Giảm cân",
+            daily_kcal_adjustment=adjustment,
+        )
+        kcal_metric = next(metric for metric in at.metric if metric.label == "Mục tiêu Calo")
+        assert kcal_metric.value == f"{expected['kcal']} kcal"
     return "Giao diện tự điều chỉnh số tuần và cập nhật calories/đa lượng"
 
 
@@ -327,47 +342,143 @@ def case_20_weekly_schedule_adds_database_dishes_and_shows_tracking_controls():
         "hip": 100.0,
         "activity": PROFILE["activity"],
     }
-    at = AppTest.from_file(os.path.join(ROOT, "app.py"))
-    at.session_state["profile"] = profile
-    at.session_state["target_weight"] = 76.5
-    at.session_state["target_weight_input"] = 76.5
-    at.session_state["target_start_date"] = date.today()
-    at.session_state["target_duration_weeks"] = 2
-    at.run()
-    at.radio[0].set_value("3. Lịch trình dinh dưỡng theo tuần")
-    at.run()
+    with temporary_personal_csv():
+        at = AppTest.from_file(os.path.join(ROOT, "app.py"))
+        at.session_state["profile"] = profile
+        at.session_state["target_weight"] = 76.5
+        at.session_state["target_weight_input"] = 76.5
+        at.session_state["target_start_date"] = date.today()
+        at.session_state["target_duration_weeks"] = 2
+        at.run()
+        at.radio[0].set_value("3. Lịch trình dinh dưỡng theo tuần")
+        at.run()
 
-    assert not at.exception
-    assert at.selectbox[0].label == "Chọn tuần theo dõi"
-    assert at.selectbox[1].label == "Món ăn (MonAn và Favorite)"
-    assert all(
-        any(name in button.label for button in at.button)
-        for name in ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"]
-    )
-    assert "Cholesterol (mg)" in [checkbox.label for checkbox in at.checkbox]
+        assert not at.exception
+        assert at.selectbox[0].label == "Chọn tuần theo dõi"
+        assert at.selectbox[1].label == "Món ăn (MonAn và Favorite)"
+        assert all(
+            any(name in button.label for button in at.button)
+            for name in ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"]
+        )
+        assert "Cholesterol (mg)" in [checkbox.label for checkbox in at.checkbox]
 
-    selected_dish = at.selectbox[1].value
-    combined_catalog, _, _, _ = load_catalog_and_materials()
-    expected_portion = float(
-        combined_catalog.loc[
-            combined_catalog["food_name"] == selected_dish, "khoi_luong_1_phan"
-        ].iloc[0]
-    )
-    portion_input = next(
-        number_input
-        for number_input in at.number_input
-        if number_input.label == "Khối lượng phần ăn (g)"
-    )
-    assert portion_input.value == expected_portion
-    add_button = next(button for button in at.button if button.label == "Thêm món")
-    add_button.click()
-    at.run()
+        selected_dish = at.selectbox[1].value
+        combined_catalog, _, _, _ = load_catalog_and_materials()
+        expected_portion = float(
+            combined_catalog.loc[
+                combined_catalog["food_name"] == selected_dish, "khoi_luong_1_phan"
+            ].iloc[0]
+        )
+        portion_input = next(
+            number_input
+            for number_input in at.number_input
+            if number_input.label == "Khối lượng phần ăn (g)"
+        )
+        assert portion_input.value == expected_portion
+        add_button = next(button for button in at.button if button.label == "Thêm món")
+        add_button.click()
+        at.run()
 
-    day_key = date.today().isoformat()
-    added_items = at.session_state["schedule"][day_key]
-    assert added_items[0]["food"] == selected_dish
-    assert added_items[0]["grams"] == expected_portion
+        day_key = date.today().isoformat()
+        added_items = at.session_state["schedule"][day_key]
+        assert added_items[0]["food"] == selected_dish
+        assert added_items[0]["grams"] == expected_portion
     return "Lịch tuần thêm món đúng khẩu phần và có lựa chọn chỉ số theo dõi"
+
+
+def case_21_confirmed_personal_data_persists_and_loads_from_csv():
+    """Khảo sát và mục tiêu xác nhận được lưu, rồi nạp lại từ personal.csv."""
+    from datetime import date
+    from streamlit.testing.v1 import AppTest
+
+    from dss import config as app_config
+    from dss.personal_data import load_personal, load_personal_csv, save_personal
+
+    profile = {
+        "Age": 32,
+        "Gender": "Nam",
+        "Height_cm": 168.0,
+        "Weight": 80.0,
+        "waist": 88.0,
+        "hip": 100.0,
+        "activity": PROFILE["activity"],
+        "FCVC": 2,
+        "NCP": 3,
+        "CH2O": 2,
+        "FAF": 1,
+        "TUE": 1,
+        "FAVC": "no",
+        "CAEC": "Sometimes",
+        "CALC": "Sometimes",
+        "SMOKE": "no",
+        "SCC": "no",
+        "MTRANS": "Public_Transportation",
+        "family_history_with_overweight": "yes",
+    }
+    initial_targets = build_targets(
+        "Nam", 32, 168.0, 80.0, PROFILE["activity"], "Duy trì cân nặng"
+    )
+    with tempfile.TemporaryDirectory() as data_dir:
+        personal_path = os.path.join(data_dir, "personal.csv")
+        previous_path = app_config.PERSONAL_PATH
+        app_config.PERSONAL_PATH = personal_path
+        try:
+            save_personal(
+                personal_path,
+                profile,
+                80.0,
+                "Duy trì cân nặng",
+                date.today(),
+                2,
+                initial_targets,
+            )
+            with open(personal_path, "rb") as exported_file:
+                imported_csv = load_personal_csv(exported_file.read())
+            assert imported_csv["profile"] == profile
+            assert imported_csv["targets"]["kcal"] == initial_targets["kcal"]
+            at = AppTest.from_file(os.path.join(ROOT, "app.py"))
+            at.run()
+            assert at.session_state["profile"]["Weight"] == 80.0
+            assert at.session_state["targets"]["kcal"] == initial_targets["kcal"]
+            assert any(
+                uploader.label == "📤 Tải lên" for uploader in at.file_uploader
+            )
+
+            next(
+                widget
+                for widget in at.number_input
+                if widget.label == "Cân nặng để tính mục tiêu (kg)"
+            ).set_value(75.0)
+            at.run()
+            next(
+                button
+                for button in at.button
+                if button.label == "✅ Xác nhận mục tiêu"
+            ).click()
+            at.run()
+
+            persisted = load_personal(personal_path)
+            assert persisted["profile"] == profile
+            assert persisted["target_weight"] == 75.0
+            assert persisted["goal"] == "Giảm cân"
+            assert persisted["targets"]["kcal"] == at.session_state["targets"]["kcal"]
+            next(
+                button
+                for button in at.button
+                if button.label == "🔄 Nhập lại thông tin khảo sát"
+            ).click()
+            at.run()
+            assert not at.exception
+            assert next(
+                widget for widget in at.number_input if widget.label == "Cân nặng (kg)"
+            ).value == 80.0
+            assert any(
+                uploader.label == "📤 Tải lên personal.csv"
+                for uploader in at.file_uploader
+            )
+            return "personal.csv nạp lại hồ sơ và lưu mục tiêu/dinh dưỡng đã xác nhận"
+        finally:
+            app_config.PERSONAL_PATH = previous_path
 
 
 def case_12_custom_recipe_is_saved_to_csv_database():
@@ -628,7 +739,8 @@ CASES = [case_1_menu_matches_energy_target, case_2_exclude_seafood, case_3_goal_
          case_17_food_catalog_excludes_unused_metadata,
          case_18_duration_controls_safe_daily_calories,
          case_19_short_ui_duration_is_automatically_extended,
-         case_20_weekly_schedule_adds_database_dishes_and_shows_tracking_controls]
+         case_20_weekly_schedule_adds_database_dishes_and_shows_tracking_controls,
+         case_21_confirmed_personal_data_persists_and_loads_from_csv]
 
 
 def test_all():
