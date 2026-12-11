@@ -120,6 +120,48 @@ def set_planned_day(path, day, items):
     _write_rows(path, rows + new_rows)
 
 
+def update_day_item(path, day, record_type, item_index, item):
+    """Replace one planned or actual item without changing the other records."""
+    if record_type not in {"planned", "actual"}:
+        raise ValueError(f"Loại bản ghi lịch trình không hợp lệ: {record_type}")
+    rows = _read_rows(path)
+    matches = [
+        index
+        for index, row in enumerate(rows)
+        if row.get("date") == str(day)
+        and row.get("record_type") == record_type
+        and row.get("food")
+    ]
+    if not isinstance(item_index, int) or not 0 <= item_index < len(matches):
+        raise ValueError("Món cần chỉnh sửa không còn trong lịch trình.")
+    rows[matches[item_index]] = _rows_for_day(day, record_type, [item])[0]
+    _write_rows(path, rows)
+
+
+def delete_day_item(path, day, record_type, item_index):
+    """Delete one planned or actual item, preserving an empty actual-day marker."""
+    if record_type not in {"planned", "actual"}:
+        raise ValueError(f"Loại bản ghi lịch trình không hợp lệ: {record_type}")
+    rows = _read_rows(path)
+    matches = [
+        index
+        for index, row in enumerate(rows)
+        if row.get("date") == str(day)
+        and row.get("record_type") == record_type
+        and row.get("food")
+    ]
+    if not isinstance(item_index, int) or not 0 <= item_index < len(matches):
+        raise ValueError("Món cần xóa không còn trong lịch trình.")
+    del rows[matches[item_index]]
+    if record_type == "actual" and not any(
+        row.get("date") == str(day)
+        and row.get("record_type") == "actual"
+        for row in rows
+    ):
+        rows.extend(_rows_for_day(day, "actual", []))
+    _write_rows(path, rows)
+
+
 def clear_planned_day(path, day):
     """Remove optimized/manual planned entries for one day."""
     rows = [

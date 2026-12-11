@@ -206,6 +206,22 @@ def case_11_dish_menu_has_three_or_four_items():
     assert not any(item["food"] in set(raw_materials["food_name"]) for item in items)
     if result.get("warnings"):
         assert alternative["totals"]["fiber"] < targets("Giảm cân")["fiber_min"]
+    distinct_result = solve_menus(
+        dish_catalog,
+        targets("Giảm cân"),
+        n_alternatives=1,
+        min_items=3,
+        min_groups=3,
+        max_items=4,
+        allow_fiber_shortfall=True,
+        main_meals=3,
+        min_main_dishes=3,
+        excluded_menus=[[item["food"] for item in items]],
+    )
+    assert distinct_result["feasible"], "phải tìm được thực đơn khác khi có lựa chọn"
+    assert {
+        item["food"] for item in distinct_result["alternatives"][0]["items"]
+    } != {item["food"] for item in items}
     return f"{len(items)} món, đúng {alternative['main_dish_count']} món chính"
 
 
@@ -406,6 +422,14 @@ def case_20_weekly_schedule_adds_database_dishes_and_shows_tracking_controls():
             slider.label == "Tần suất lặp lại món ăn trong tuần"
             for slider in at.slider
         )
+        assert any(
+            checkbox.label == "Không có ngày nào trùng thực đơn"
+            for checkbox in at.checkbox
+        )
+        assert any(
+            number_input.label == "Số ngày liên tục không trùng món ăn"
+            for number_input in at.number_input
+        )
     return "Lịch tuần thêm món đúng khẩu phần và có lựa chọn chỉ số theo dõi"
 
 
@@ -510,19 +534,32 @@ def case_22_weekly_optimizer_caps_repeat_and_persists_daily_menus():
 
     import dss.schedule_planner as planner
     from dss.schedule_data import (
+        delete_day_item,
         load_schedule,
         replace_planned_schedule,
         save_actual_day,
         set_planned_day,
+        update_day_item,
     )
 
     dishes = [f"Món {letter}" for letter in "ABCDEFG"]
     calls = []
+    menu_calls = []
 
     def fake_solver(catalog, targets, **kwargs):
         excluded = set(kwargs["excluded_foods"])
+        excluded_menus = [set(menu) for menu in kwargs.get("excluded_menus", ())]
         calls.append(excluded)
-        available = next((dish for dish in dishes if dish not in excluded), None)
+        menu_calls.append(excluded_menus)
+        available = next(
+            (
+                dish
+                for dish in dishes
+                if dish not in excluded
+                and {dish} not in excluded_menus
+            ),
+            None,
+        )
         if available is None:
             return {"feasible": False, "alternatives": [], "diagnosis": {"culprits": ["diversity"]}}
         item = {
@@ -562,6 +599,39 @@ def case_22_weekly_optimizer_caps_repeat_and_persists_daily_menus():
     assert calls[7] == set()
     assert result["plans"]["2026-12-14"][0]["food"] == "Món A"
 
+    calls.clear()
+    menu_calls.clear()
+    planner.solve_menus = fake_solver
+    try:
+        repeated_menu_result = planner.optimize_schedule(
+            pd.DataFrame({"food_name": dishes}),
+            {},
+            date(2026, 12, 7),
+            2,
+            max_repeats_per_week=7,
+            avoid_same_menus=True,
+        )
+        assert not repeated_menu_result["feasible"]
+        assert repeated_menu_result["failed_date"] == date(2026, 12, 14)
+        assert menu_calls[1] == [{"Món A"}]
+
+        calls.clear()
+        menu_calls.clear()
+        consecutive_result = planner.optimize_schedule(
+            pd.DataFrame({"food_name": dishes}),
+            {},
+            date(2026, 12, 7),
+            1,
+            max_repeats_per_week=7,
+            consecutive_days_without_repeat=2,
+        )
+    finally:
+        planner.solve_menus = original_solver
+    assert consecutive_result["feasible"]
+    assert calls[1] == {"Món A"}
+    assert calls[2] == {"Món A", "Món B"}
+    assert calls[3] == {"Món B", "Món C"}
+
     with tempfile.TemporaryDirectory() as data_dir:
         schedule_path = os.path.join(data_dir, "LichTrinhToiUu.csv")
         replace_planned_schedule(schedule_path, result["plans"])
@@ -573,6 +643,14 @@ def case_22_weekly_optimizer_caps_repeat_and_persists_daily_menus():
         records = load_schedule(schedule_path)
         assert records[day]["planned"][0]["food"] == optimized_food
         assert records[day]["actual"][0]["grams"] == 125
+        updated_planned = dict(records[day]["planned"][0], grams=175, kcal=175)
+        update_day_item(schedule_path, day, "planned", 0, updated_planned)
+        records = load_schedule(schedule_path)
+        assert records[day]["planned"][0]["grams"] == 175
+        delete_day_item(schedule_path, day, "actual", 0)
+        records = load_schedule(schedule_path)
+        assert records[day]["has_actual"]
+        assert records[day]["actual"] == []
         save_actual_day(schedule_path, day, [])
         records = load_schedule(schedule_path)
         assert records[day]["has_actual"]
@@ -644,6 +722,33 @@ def case_23_actual_day_editor_keeps_optimized_plan():
         at.run()
         at.radio[0].set_value("3. Lịch trình dinh dưỡng theo tuần")
         at.run()
+        next(
+            button
+            for button in at.button
+            if button.label == "✏️ Chỉnh sửa"
+        ).click()
+        at.run()
+        food_widget = next(
+            widget
+            for widget in at.selectbox
+            if widget.key.startswith("schedule_item_form_")
+        )
+        replacement_food = next(
+            food for food in food_widget.options if food != "Phở bò"
+        )
+        food_widget.set_value(replacement_food)
+        next(
+            widget
+            for widget in at.number_input
+            if widget.key.endswith("_grams")
+        ).set_value(350.0)
+        next(button for button in at.button if button.label == "💾 Lưu").click()
+        at.run()
+
+        updated_plan = load_schedule(config.OPTIMIZED_SCHEDULE_PATH)[day.isoformat()]
+        assert updated_plan["planned"][0]["food"] == replacement_food
+        assert updated_plan["planned"][0]["grams"] == 350
+
         next(button for button in at.button if button.label == "✏️ Cập nhật thực tế").click()
         at.run()
         assert len(at.data_editor) == 1
@@ -656,9 +761,9 @@ def case_23_actual_day_editor_keeps_optimized_plan():
 
         day_records = load_schedule(config.OPTIMIZED_SCHEDULE_PATH)[day.isoformat()]
         assert day_records["has_actual"]
-        assert day_records["actual"][0]["food"] == "Phở bò"
+        assert day_records["actual"][0]["food"] == replacement_food
         assert day_records["actual"][0]["kcal"] != 300
-        assert day_records["planned"][0]["kcal"] == 300
+        assert day_records["planned"][0]["kcal"] != 300
         assert not at.exception
     return "Cập nhật món thực tế lưu độc lập, giữ nguyên món trong kế hoạch"
 

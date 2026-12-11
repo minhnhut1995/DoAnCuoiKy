@@ -283,6 +283,7 @@ def solve_menus(
     allow_fiber_shortfall=False,
     main_meals=None,
     time_limit=20,
+    excluded_menus=(),
     **kwargs,
 ):
     default_min_items = getattr(C, "MIN_ITEMS", MIN_ITEMS) if C else MIN_ITEMS
@@ -306,7 +307,15 @@ def solve_menus(
         return {"feasible": False, "alternatives": [], "diagnosis": {"culprits": ["diversity"]}}
 
     order = [preset] + [p for p in PRESETS if p != preset]
-    alternatives, goods = [], []
+    index_by_food = {
+        food: index for index, food in enumerate(df["food_name"].astype(str))
+    }
+    initial_no_goods = [
+        tuple(index_by_food[food] for food in menu)
+        for menu in excluded_menus
+        if menu and all(food in index_by_food for food in menu)
+    ]
+    alternatives, goods = [], list(initial_no_goods)
     for name in order[:n_alternatives]:
         w = PRESETS.get(name, 1.0)
         sol = _solve(
@@ -325,7 +334,7 @@ def solve_menus(
         return {"feasible": True, "alternatives": alternatives, "diagnosis": None}
 
     if allow_fiber_shortfall:
-        relaxed_alternatives, goods = [], []
+        relaxed_alternatives, goods = [], list(initial_no_goods)
         for name in order[:n_alternatives]:
             weights = PRESETS.get(name, 1.0)
             sol = _solve(df, targets, min_items, min_groups, max_items, weights,

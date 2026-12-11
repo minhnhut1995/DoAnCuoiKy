@@ -20,14 +20,19 @@ def optimize_schedule(
     main_meals=3,
     min_main_dishes=1,
     max_repeats_per_week=2,
+    avoid_same_menus=False,
+    consecutive_days_without_repeat=0,
     allow_fiber_shortfall=True,
     time_limit=5,
 ):
-    """Optimize each date in the plan, capping each dish per Monday-Sunday week."""
+    """Optimize a schedule with weekly and consecutive-day repetition limits."""
     plans = {}
     weekly_occurrences = {}
+    recent_food_days = []
+    used_menus = []
     summaries = []
 
+    consecutive_days_without_repeat = max(0, int(consecutive_days_without_repeat))
     for day_offset in range(int(duration_weeks) * 7):
         plan_day = plan_start + timedelta(days=day_offset)
         week_start = plan_day - timedelta(days=plan_day.weekday())
@@ -37,11 +42,20 @@ def optimize_schedule(
             for food, count in week_counts.items()
             if count >= int(max_repeats_per_week)
         }
+        recent_foods = {
+            food
+            for previous_day, foods in recent_food_days
+            if 0 < (plan_day - previous_day).days <= consecutive_days_without_repeat
+            for food in foods
+        }
         result = solve_menus(
             catalog,
             targets,
-            excluded_foods=list(excluded_foods) + sorted(capped_dishes),
+            excluded_foods=(
+                list(excluded_foods) + sorted(capped_dishes) + sorted(recent_foods)
+            ),
             excluded_groups=excluded_groups,
+            excluded_menus=used_menus if avoid_same_menus else (),
             preset=preset,
             n_alternatives=1,
             min_items=3,
@@ -63,6 +77,11 @@ def optimize_schedule(
 
         items = result["alternatives"][0]["items"]
         plans[plan_day.isoformat()] = items
+        menu_signature = tuple(sorted({item["food"] for item in items}))
+        used_menus.append(menu_signature)
+        recent_food_days.append(
+            (plan_day, {item["food"] for item in items})
+        )
         for item in items:
             food = item["food"]
             week_counts[food] = week_counts.get(food, 0) + 1

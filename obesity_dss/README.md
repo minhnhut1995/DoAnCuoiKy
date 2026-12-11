@@ -95,11 +95,11 @@ Nếu chưa huấn luyện mô hình, ứng dụng vẫn chạy: chức năng 1 
 
 ## 6. Hướng dẫn sử dụng nhanh
 
-Ở mục 1, kết quả dự đoán và BMI hiển thị cùng mục tiêu dinh dưỡng. Ở mục 2, đặt ràng buộc bữa chính, số món chính tối thiểu, số lần lặp món tối đa trong tuần và tiêu chí ưu tiên; khi bấm “Tối ưu thực đơn”, hệ thống tính thực đơn từng ngày cho toàn bộ lộ trình và lưu vào `data/LichTrinhToiUu.csv`. Mỗi món không vượt quá số lần lặp lại đã chọn trong một tuần; món chiên/rán không còn bị loại tự động. Tab Danh mục món ăn cho phép thêm món từ `MonAn.csv` vào `Favorite.csv`, xem công thức, chỉnh sửa khẩu phần hoặc xóa món yêu thích; tab Công thức mới lưu món và công thức vào `Favorite.csv`/`ChiTietCongThuc.csv`.
+Ở mục 1, kết quả dự đoán và BMI hiển thị cùng mục tiêu dinh dưỡng. Ở mục 2, đặt ràng buộc bữa chính, số món chính tối thiểu, số lần lặp món tối đa trong tuần, tùy chọn không trùng thực đơn theo ngày và khoảng ngày liên tục không lặp món; khi bấm “Tối ưu thực đơn”, hệ thống tính thực đơn từng ngày cho toàn bộ lộ trình và lưu vào `data/LichTrinhToiUu.csv`. Món đã xuất hiện trong số ngày liền trước đã chọn sẽ không được dùng lại; tùy chọn không trùng thực đơn loại các tổ hợp món đã dùng trước đó trong lộ trình. Món chiên/rán không còn bị loại tự động. Tab Danh mục món ăn cho phép thêm món từ `MonAn.csv` vào `Favorite.csv`, xem công thức, chỉnh sửa khẩu phần hoặc xóa món yêu thích; tab Công thức mới lưu món và công thức vào `Favorite.csv`/`ChiTietCongThuc.csv`.
 
 Ở mục 1, nhập cân nặng mục tiêu, ngày bắt đầu và thời gian lộ trình (tối thiểu 1 tuần); hệ thống tự hiển thị mục tiêu giảm cân, duy trì hoặc tăng cân. Nếu số tuần ngắn hơn mức tối thiểu ước tính theo giới hạn năng lượng của ứng dụng, hệ thống cảnh báo và tự nâng thời lượng lên mức đó. Calories và các ngưỡng đa lượng được tính lại theo lượng thay đổi cân nặng chia cho thời gian lộ trình. Bấm “Xác nhận mục tiêu” để lưu cân nặng và mục tiêu. Hồ sơ, mục tiêu và các chỉ số dinh dưỡng được lưu trong `data/personal.csv`; expander “Lưu trữ thông tin cá nhân” ở thanh bên cho phép xuất file CSV này hoặc tải CSV hợp lệ để đồng bộ lại. Biểu đồ xác suất hiển thị đủ 7 nhãn theo thứ tự classifier: thiếu cân, bình thường, thừa cân mức I/II và béo phì loại I/II/III.
 
-Ở mục 3, chọn tuần trong lộ trình rồi chọn ngày trên hàng Thứ Hai–Chủ Nhật để xem thực đơn lấy từ `LichTrinhToiUu.csv`. Với ngày hiện tại hoặc đã qua, bấm “Cập nhật thực tế” để chỉnh món và khẩu phần thực tế; kế hoạch tối ưu được giữ riêng. Ngày tương lai có thể thêm món từ `MonAn.csv` và `Favorite.csv`. Biểu đồ cuối trang theo dõi calories, protein, chất béo, carbohydrate, chất xơ và cholesterol trong toàn bộ lộ trình, có đường mục tiêu màu vàng và checkbox chọn chỉ số.
+Ở mục 3, chọn tuần trong lộ trình rồi chọn ngày trên hàng Thứ Hai–Chủ Nhật để xem thực đơn lấy từ `LichTrinhToiUu.csv`. Nút “✏️ Chỉnh sửa” bên cạnh mỗi món cho phép đổi món/khẩu phần hoặc xóa món khỏi kế hoạch hay danh sách thực tế đang hiển thị. Với ngày hiện tại hoặc đã qua, “Cập nhật thực tế” vẫn cho phép thay toàn bộ món đã ăn; kế hoạch tối ưu được giữ riêng. Ngày tương lai có thể thêm món từ `MonAn.csv` và `Favorite.csv`. Biểu đồ cuối trang theo dõi calories, protein, chất béo, carbohydrate, chất xơ và cholesterol trong toàn bộ lộ trình, có đường mục tiêu màu vàng và checkbox chọn chỉ số.
 
 ## 7. Dữ liệu hồ sơ cá nhân
 
@@ -111,7 +111,7 @@ Hệ thống nêu rõ phạm vi đối tượng, không thay thế bác sĩ hay 
 
 ## 9. Giới hạn
 
-Thực đơn tối ưu theo một ngày, chưa chia theo sáng, trưa, tối và bữa phụ, và chưa có thực đơn theo tuần. Mục tiêu năng lượng dùng công thức ước tính, không đo trực tiếp chuyển hóa cơ bản. Dữ liệu thực phẩm còn ít món và chủ yếu là món phổ biến, chưa bao phủ đầy đủ. Lịch trình không được lưu lâu dài. Mô hình học máy có độ chính xác phụ thuộc chất lượng dữ liệu tổng hợp.
+Thực đơn chưa chia theo sáng, trưa, tối và bữa phụ. Mục tiêu năng lượng dùng công thức ước tính, không đo trực tiếp chuyển hóa cơ bản. Dữ liệu thực phẩm còn ít món và chủ yếu là món phổ biến, chưa bao phủ đầy đủ. Mô hình học máy có độ chính xác phụ thuộc chất lượng dữ liệu tổng hợp.
 
 ## 10. Tài liệu tham khảo
 

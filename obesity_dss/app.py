@@ -29,10 +29,12 @@ try:
     from dss.personal_data import load_personal, load_personal_csv, save_personal
     from dss.schedule_data import (
         clear_planned_day,
+        delete_day_item,
         load_schedule,
         replace_planned_schedule,
         save_actual_day,
         set_planned_day,
+        update_day_item,
     )
     from dss.schedule_planner import optimize_schedule
 except ImportError:
@@ -58,10 +60,12 @@ except ImportError:
     from personal_data import load_personal, load_personal_csv, save_personal
     from schedule_data import (
         clear_planned_day,
+        delete_day_item,
         load_schedule,
         replace_planned_schedule,
         save_actual_day,
         set_planned_day,
+        update_day_item,
     )
     from schedule_planner import optimize_schedule
 
@@ -908,6 +912,21 @@ else:
                     value=4,
                 )
                 st.caption("Số lần lặp lại tối đa một món ăn trong tuần")
+                avoid_same_menus = st.checkbox(
+                    "Không có ngày nào trùng thực đơn",
+                    value=False,
+                )
+                consecutive_days_without_repeat = st.number_input(
+                    "Số ngày liên tục không trùng món ăn",
+                    min_value=0,
+                    max_value=7,
+                    value=1,
+                    step=1,
+                )
+                st.caption(
+                    "Không dùng lại món đã xuất hiện trong số ngày liền trước đã chọn; "
+                    "0 để tắt."
+                )
 
             if st.button("🚀 Tối ưu thực đơn", type="primary", use_container_width=True):
                 if use_favorites and not favorite_dishes:
@@ -935,6 +954,10 @@ else:
                             main_meals=int(main_meals),
                             min_main_dishes=min_main_dishes,
                             max_repeats_per_week=max_repeats_per_week,
+                            avoid_same_menus=avoid_same_menus,
+                            consecutive_days_without_repeat=(
+                                consecutive_days_without_repeat
+                            ),
                         )
                     st.session_state["weekly_plan_result"] = plan_result
                     if plan_result["feasible"]:
@@ -956,6 +979,12 @@ else:
                         f"Không thể tạo đủ lịch trình: không tìm được thực đơn khả thi "
                         f"cho ngày {failed_day}. Lịch đã lưu trước đó được giữ nguyên."
                     )
+                    if avoid_same_menus or consecutive_days_without_repeat:
+                        st.info(
+                            "Các ràng buộc không lặp thực đơn/món ăn có thể quá chặt. "
+                            "Hãy tắt tùy chọn trùng thực đơn hoặc giảm số ngày liên tục "
+                            "để tìm phương án khả thi."
+                        )
                     diagnosis = res["result"].get("diagnosis") or {}
                     if diagnosis.get("culprits"):
                         st.info(
@@ -1365,9 +1394,7 @@ else:
         m4.metric("Carb", f"{totals['carb']} g")
         m5.metric("Chất xơ", f"{totals['fiber']} g")
 
-        if day_schedule:
-            st.dataframe(pd.DataFrame(day_schedule), hide_index=True, use_container_width=True)
-        else:
+        if not day_schedule:
             st.write(f"Chưa có món ăn nào cho ngày {day_title}.")
 
         dish_names = (
@@ -1382,6 +1409,114 @@ else:
             if dish_names and not catalog.empty
             else pd.DataFrame()
         )
+        display_record_type = (
+            "actual" if is_actual_day and has_actual else "planned"
+        )
+        if day_schedule:
+            st.markdown("#### Danh sách món ăn")
+            for item_index, item in enumerate(day_schedule):
+                item_columns = st.columns([5, 1])
+                with item_columns[0]:
+                    st.write(
+                        f"**{item['food']}** · {item.get('meal_role', '')} · "
+                        f"{item['grams']:g} g · {item['kcal']:g} kcal"
+                    )
+                    st.caption(
+                        f"Protein {item['protein']:g} g · "
+                        f"Chất béo {item['fat']:g} g · "
+                        f"Carbohydrate {item['carb']:g} g · "
+                        f"Chất xơ {item['fiber']:g} g · "
+                        f"Cholesterol {item['chol']:g} mg"
+                    )
+                with item_columns[1]:
+                    if st.button(
+                        "✏️ Chỉnh sửa",
+                        key=(
+                            f"schedule_item_edit_{schedule_key}_"
+                            f"{display_record_type}_{item_index}"
+                        ),
+                        disabled=dish_catalog.empty,
+                    ):
+                        st.session_state["editing_schedule_item"] = {
+                            "day": schedule_key,
+                            "record_type": display_record_type,
+                            "index": item_index,
+                        }
+                        st.rerun()
+
+                editing_item = st.session_state.get("editing_schedule_item")
+                if editing_item == {
+                    "day": schedule_key,
+                    "record_type": display_record_type,
+                    "index": item_index,
+                }:
+                    options = sorted(
+                        set(dish_catalog.index.tolist()) | {item["food"]}
+                    )
+                    form_key = (
+                        f"schedule_item_form_{schedule_key}_"
+                        f"{display_record_type}_{item_index}"
+                    )
+                    with st.form(form_key):
+                        selected_food = st.selectbox(
+                            "Món ăn",
+                            options=options,
+                            index=options.index(item["food"]),
+                            key=f"{form_key}_food",
+                        )
+                        edited_grams = st.number_input(
+                            "Khối lượng phần ăn (g)",
+                            min_value=1.0,
+                            max_value=10000.0,
+                            value=max(1.0, float(item["grams"])),
+                            step=10.0,
+                            key=f"{form_key}_grams",
+                        )
+                        save_col, delete_col, cancel_col = st.columns(3)
+                        save_item = save_col.form_submit_button("💾 Lưu")
+                        delete_item = delete_col.form_submit_button("🗑️ Xóa món")
+                        cancel_item = cancel_col.form_submit_button("Hủy")
+
+                    if save_item:
+                        try:
+                            if selected_food not in dish_catalog.index:
+                                raise ValueError(
+                                    "Vui lòng chọn món có trong danh mục."
+                                )
+                            row = dish_catalog.loc[selected_food]
+                            if isinstance(row, pd.DataFrame):
+                                row = row.iloc[0]
+                            updated_item = manual_item(row, edited_grams)
+                            updated_item["meal_role"] = row.get("meal_role", "")
+                            update_day_item(
+                                C.OPTIMIZED_SCHEDULE_PATH,
+                                schedule_key,
+                                display_record_type,
+                                item_index,
+                                updated_item,
+                            )
+                        except (OSError, KeyError, TypeError, ValueError) as exc:
+                            st.error(f"Không thể chỉnh sửa món ăn: {exc}")
+                        else:
+                            st.session_state.pop("editing_schedule_item", None)
+                            st.rerun()
+                    if delete_item:
+                        try:
+                            delete_day_item(
+                                C.OPTIMIZED_SCHEDULE_PATH,
+                                schedule_key,
+                                display_record_type,
+                                item_index,
+                            )
+                        except (OSError, ValueError) as exc:
+                            st.error(f"Không thể xóa món ăn: {exc}")
+                        else:
+                            st.session_state.pop("editing_schedule_item", None)
+                            st.rerun()
+                    if cancel_item:
+                        st.session_state.pop("editing_schedule_item", None)
+                        st.rerun()
+
         if is_actual_day:
             if st.button(
                 "✏️ Cập nhật thực tế",
