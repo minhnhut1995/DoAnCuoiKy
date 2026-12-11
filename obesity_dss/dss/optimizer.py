@@ -74,7 +74,7 @@ def _item_caps_units(df):
     return (caps_g // STEP_G).astype(int)
 
 
-def _solve(df, t, min_items, min_groups, weights=1.0, skip=(), no_goods=(), time_limit=20):
+def _solve(df, t, min_items, min_groups, max_items=None, weights=1.0, skip=(), no_goods=(), time_limit=20):
     n = len(df)
     if n == 0:
         return None
@@ -148,6 +148,8 @@ def _solve(df, t, min_items, min_groups, weights=1.0, skip=(), no_goods=(), time
 
     if "diversity" not in skip:
         prob += pulp.lpSum(y) >= min_items
+        if max_items is not None:
+            prob += pulp.lpSum(y) <= max_items
         if cat_col:
             groups = sorted(df[cat_col].unique())
             zs = []
@@ -213,22 +215,24 @@ def _solve(df, t, min_items, min_groups, weights=1.0, skip=(), no_goods=(), time
     }
 
 
-def _diagnose(df, t, min_items, min_groups, weights=1.0):
+def _diagnose(df, t, min_items, min_groups, max_items=None, weights=1.0):
     culprits = []
     for block in BLOCKS:
-        if _solve(df, t, min_items, min_groups, weights, skip=(block,)) is not None:
+        if _solve(df, t, min_items, min_groups, max_items, weights, skip=(block,)) is not None:
             culprits.append(block)
 
     return {"culprits": culprits}
 
 
-def solve_menus(catalog, targets, excluded_foods=(), excluded_groups=(), preset="Cân bằng dinh dưỡng", n_alternatives=3, min_items=None, min_groups=None, avoid_fried=True, **kwargs):
+def solve_menus(catalog, targets, excluded_foods=(), excluded_groups=(), preset="Cân bằng dinh dưỡng", n_alternatives=3, min_items=None, min_groups=None, avoid_fried=True, max_items=None, allow_fiber_shortfall=False, **kwargs):
     default_min_items = getattr(C, "MIN_ITEMS", MIN_ITEMS) if C else MIN_ITEMS
     default_min_groups = getattr(C, "MIN_GROUPS", MIN_GROUPS) if C else MIN_GROUPS
     if min_items is None:
         min_items = default_min_items
     if min_groups is None:
         min_groups = default_min_groups
+    if max_items is not None:
+        min_items = min(min_items, max_items)
 
     df = filter_foods(catalog, excluded_foods, excluded_groups, avoid_fried)
     if df.empty:
@@ -245,7 +249,7 @@ def solve_menus(catalog, targets, excluded_foods=(), excluded_groups=(), preset=
     alternatives, goods = [], []
     for name in order[:n_alternatives]:
         w = PRESETS.get(name, 1.0)
-        sol = _solve(df, targets, min_items, min_groups, w, no_goods=goods)
+        sol = _solve(df, targets, min_items, min_groups, max_items, w, no_goods=goods)
         if sol is None:
             continue
         sol["preset"] = name
@@ -255,5 +259,24 @@ def solve_menus(catalog, targets, excluded_foods=(), excluded_groups=(), preset=
     if alternatives:
         return {"feasible": True, "alternatives": alternatives, "diagnosis": None}
 
-    diag = _diagnose(df, targets, min_items, min_groups, PRESETS.get(preset, 1.0))
+    if allow_fiber_shortfall:
+        relaxed_alternatives, goods = [], []
+        for name in order[:n_alternatives]:
+            weights = PRESETS.get(name, 1.0)
+            sol = _solve(df, targets, min_items, min_groups, max_items, weights,
+                         skip=("fiber",), no_goods=goods)
+            if sol is None:
+                continue
+            sol["preset"] = name
+            relaxed_alternatives.append(sol)
+            goods.append(sol["indices"])
+        if relaxed_alternatives:
+            return {
+                "feasible": True,
+                "alternatives": relaxed_alternatives,
+                "diagnosis": None,
+                "warnings": ["Phương án chưa đạt mục tiêu chất xơ tối thiểu."],
+            }
+
+    diag = _diagnose(df, targets, min_items, min_groups, max_items, PRESETS.get(preset, 1.0))
     return {"feasible": False, "alternatives": [], "diagnosis": diag}

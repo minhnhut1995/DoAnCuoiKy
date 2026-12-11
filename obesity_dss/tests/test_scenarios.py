@@ -139,11 +139,33 @@ def case_10_probability_chart_uses_seven_classifier_labels():
     assert len(ordered) == 7
     return "Biểu đồ theo đủ bảy nhãn classifier"
 
+def case_11_dish_menu_has_three_or_four_items():
+    """Danh mục món ăn phải tạo thực đơn 3–4 món; cảnh báo nếu cần nới chất xơ."""
+    catalog, _, _, dishes = load_catalog_and_materials()
+    dish_catalog = catalog[catalog["food_name"].isin(dishes["ten_mon_an"])]
+    result = solve_menus(
+        dish_catalog,
+        targets("Giảm cân"),
+        n_alternatives=1,
+        min_items=3,
+        min_groups=3,
+        max_items=4,
+        allow_fiber_shortfall=True,
+        avoid_fried=False,
+    )
+    assert result["feasible"], "phải tạo được phương án từ danh mục món ăn"
+    items = result["alternatives"][0]["items"]
+    assert 3 <= len(items) <= 4, "thực đơn phải có 3–4 món"
+    if result.get("warnings"):
+        assert result["alternatives"][0]["totals"]["fiber"] < targets("Giảm cân")["fiber_min"]
+    return f"{len(items)} món; cảnh báo chất xơ: {bool(result.get('warnings'))}"
+
 
 CASES = [case_1_menu_matches_energy_target, case_2_exclude_seafood, case_3_goal_changes_menu,
          case_4_age_eligibility, case_5_fiber_and_cholesterol_respected, case_6_recipe_group_exclusion,
          case_7_incompatible_model_falls_back, case_8_numeric_model_labels_are_translated,
-         case_9_target_weight_goal, case_10_probability_chart_uses_seven_classifier_labels]
+         case_9_target_weight_goal, case_10_probability_chart_uses_seven_classifier_labels,
+         case_11_dish_menu_has_three_or_four_items]
 
 
 def test_all():
