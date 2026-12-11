@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Ứng dụng Streamlit: Hệ hỗ trợ quyết định dinh dưỡng (Đã loại bỏ toàn bộ mục giá/chi phí)."""
 import json
 from datetime import date
