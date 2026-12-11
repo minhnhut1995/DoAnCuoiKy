@@ -12,6 +12,14 @@ def bmi(weight_kg: float, height_cm: float) -> float:
     return weight_kg / ((height_cm / 100) ** 2)
 
 
+def goal_from_weights(current_weight: float, target_weight: float) -> str:
+    """Xác định mục tiêu dựa trên cân nặng hiện tại và cân nặng mục tiêu."""
+    difference = target_weight - current_weight
+    if abs(difference) < 0.5:
+        return "Duy trì cân nặng"
+    return "Tăng cân" if difference > 0 else "Giảm cân"
+
+
 def bmi_category(value: float):
     """Phân loại BMI theo ngưỡng dùng trong ứng dụng gốc (WHO châu Á)."""
     if value < 18.5:

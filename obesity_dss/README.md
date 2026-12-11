@@ -93,6 +93,8 @@ Nếu chưa huấn luyện mô hình, ứng dụng vẫn chạy: chức năng 1 
 
 Ở mục 1, kết quả dự đoán và BMI hiển thị cùng mục tiêu dinh dưỡng. Ở mục 2, đặt ràng buộc, chọn ưu tiên và bấm Tối ưu thực đơn, sau đó so sánh các phương án, phê duyệt một phương án và thêm vào lịch trình. Ở mục 3, xem lịch trình theo ngày và chi tiết từng ngày, đồng thời tra cứu danh mục dinh dưỡng.
 
+Khi nhập cân nặng mục tiêu ở mục 1, hệ thống tự đề xuất mục tiêu giảm cân, duy trì hoặc tăng cân. Bấm “Xác nhận mục tiêu” để lưu lựa chọn; cân nặng và mục tiêu được giữ lại khi chuyển sang các chức năng khác. Biểu đồ xác suất được gom thành 4 nhóm theo thứ tự Thiếu cân, Bình thường, Thừa cân và Béo phì.
+
 ## 7. Responsible DSS
 
 Hệ thống nêu rõ phạm vi đối tượng, không thay thế bác sĩ hay chuyên gia dinh dưỡng, và hiển thị cảnh báo ở mọi kết quả đánh giá. Mô hình học máy được huấn luyện trên dữ liệu chủ yếu là dữ liệu tổng hợp, nên không dùng để chẩn đoán cá nhân. Hệ thống không lưu dữ liệu cá nhân lâu dài: lịch trình và phê duyệt chỉ tồn tại trong phiên làm việc. Ngân sách không còn là ràng buộc trên giao diện vì giá thay đổi theo thị trường, và bản thân dữ liệu giá hiện chỉ là ước tính.

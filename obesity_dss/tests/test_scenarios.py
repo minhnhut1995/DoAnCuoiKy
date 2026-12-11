@@ -14,7 +14,7 @@ sys.path.insert(0, ROOT)
 import sklearn
 from dss.classifier import LABELS, load_bundle, predict
 from dss.food_data import load_catalog, load_catalog_and_materials
-from dss.nutrition import build_targets, check_age_eligibility
+from dss.nutrition import build_targets, check_age_eligibility, goal_from_weights
 from dss.optimizer import filter_foods, solve_menus
 
 SEAFOOD = "Thủy sản và sản phẩm chế biến"
@@ -124,9 +124,18 @@ def case_8_numeric_model_labels_are_translated():
     return "Nhãn số được chuyển thành nhãn tiếng Việt"
 
 
+def case_9_target_weight_goal():
+    """Cân nặng mục tiêu nhỏ hơn/lớn hơn/bằng cân nặng hiện tại đổi mục tiêu tương ứng."""
+    assert goal_from_weights(76.5, 70.0) == "Giảm cân"
+    assert goal_from_weights(76.5, 80.0) == "Tăng cân"
+    assert goal_from_weights(76.5, 76.5) == "Duy trì cân nặng"
+    return "Tự đổi mục tiêu theo cân nặng mục tiêu"
+
+
 CASES = [case_1_menu_matches_energy_target, case_2_exclude_seafood, case_3_goal_changes_menu,
          case_4_age_eligibility, case_5_fiber_and_cholesterol_respected, case_6_recipe_group_exclusion,
-         case_7_incompatible_model_falls_back, case_8_numeric_model_labels_are_translated]
+         case_7_incompatible_model_falls_back, case_8_numeric_model_labels_are_translated,
+         case_9_target_weight_goal]
 
 
 def test_all():

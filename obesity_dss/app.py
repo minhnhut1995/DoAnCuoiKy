@@ -7,13 +7,13 @@ import streamlit as st
 try:
     from dss import config as C
     from dss.food_data import load_catalog_and_materials
-    from dss.nutrition import bmi, bmi_category, build_targets, check_age_eligibility
+    from dss.nutrition import bmi, bmi_category, build_targets, check_age_eligibility, goal_from_weights
     from dss.classifier import load_bundle, predict, risk_factors
     from dss.optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
 except ImportError:
     import config as C
     from food_data import load_catalog_and_materials
-    from nutrition import bmi, bmi_category, build_targets, check_age_eligibility
+    from nutrition import bmi, bmi_category, build_targets, check_age_eligibility, goal_from_weights
     from classifier import load_bundle, predict, risk_factors
     from optimizer import solve_menus, PRESETS, BLOCK_NAMES_VI
 
@@ -84,6 +84,10 @@ st.session_state.setdefault("menu_result", None)
 st.session_state.setdefault("schedule", {})
 st.session_state.setdefault("approved_plan", None)
 st.session_state.setdefault("custom_dishes", {})  # Lưu trữ các món ăn cá nhân hóa do người dùng tự thêm
+st.session_state.setdefault("target_weight", None)
+st.session_state.setdefault("target_weight_confirmed", False)
+st.session_state.setdefault("excluded_material_names", [])
+st.session_state.setdefault("excluded_dish_names", [])
 
 def yn(v):
     return "yes" if v == "Có" else "no"
@@ -102,6 +106,13 @@ def process_profile_submission(p_dict):
         return
     pr = {key: value for key, value in p_dict.items() if key in DEFAULT_PROFILE}
     st.session_state["profile"] = pr
+    if st.session_state["target_weight"] is None:
+        st.session_state["target_weight"] = float(pr.get("Weight", 76.5))
+    st.session_state["target_weight_confirmed"] = False
+    st.session_state["goal"] = goal_from_weights(
+        float(pr.get("Weight", 76.5)),
+        float(st.session_state["target_weight"]),
+    )
     eligible, _ = check_age_eligibility(int(pr.get("Age", 32)))
     
     ml_user = {
@@ -169,6 +180,21 @@ def add_items(day_iso, items):
     for it in items:
         day.append({k: it[k] for k in ["food", "grams", "kcal", "protein", "fat", "carb", "fiber", "chol"]})
 
+
+def grouped_risk_chart(proba):
+    """Gom xác suất thành 4 nhóm thể trạng theo thứ tự tăng dần."""
+    groups = {
+        "Thiếu cân": ["Thiếu cân"],
+        "Bình thường": ["Bình thường"],
+        "Thừa cân": ["Thừa cân mức I", "Thừa cân mức II"],
+        "Béo phì": ["Béo phì loại I", "Béo phì loại II", "Béo phì loại III"],
+    }
+    return pd.Series(
+        {name: sum(float(proba.get(label, 0.0)) for label in labels) for name, labels in groups.items()},
+        name="Xác suất",
+    )
+
+
 def render_assessment(a):
     ml = a.get("ml")
     st.markdown("### Kết quả dự đoán & đánh giá thể trạng")
@@ -179,7 +205,7 @@ def render_assessment(a):
         st.progress(ml["confidence"], text=f"Độ tin cậy của mô hình: {ml['confidence']*100:.0f}%")
         st.markdown(f"👉 **Chỉ dựa trên thói quen**: **{ml['habits_only_label_vi']}** ({ml['habits_only_confidence']*100:.0f}%)")
         with st.expander("📊 Xác suất các nhóm nguy cơ"):
-            st.bar_chart(pd.Series(ml["proba"], name="Xác suất"))
+            st.bar_chart(grouped_risk_chart(ml["proba"]))
 
     st.markdown("---")
     c1, c2 = st.columns(2)
@@ -259,6 +285,14 @@ if st.session_state["profile"] is None:
                 if "schedule" in imported: st.session_state["schedule"] = imported["schedule"]
                 if "approved_plan" in imported: st.session_state["approved_plan"] = imported["approved_plan"]
                 if "custom_dishes" in imported: st.session_state["custom_dishes"] = imported["custom_dishes"]
+                if "target_weight" in imported:
+                    st.session_state["target_weight"] = imported["target_weight"]
+                if "target_weight_confirmed" in imported:
+                    st.session_state["target_weight_confirmed"] = imported["target_weight_confirmed"]
+                if "excluded_material_names" in imported:
+                    st.session_state["excluded_material_names"] = imported["excluded_material_names"]
+                if "excluded_dish_names" in imported:
+                    st.session_state["excluded_dish_names"] = imported["excluded_dish_names"]
                 st.success("🎉 Khôi phục dữ liệu cá nhân thành công!")
                 st.rerun()
             except Exception as e:
@@ -291,6 +325,10 @@ else:
 
     if st.sidebar.button("🔄 Nhập lại thông tin khảo sát", use_container_width=True):
         st.session_state["profile"] = None
+        st.session_state["target_weight"] = None
+        st.session_state["target_weight_confirmed"] = False
+        st.session_state["goal"] = "Giảm cân"
+        st.session_state["targets"] = None
         st.rerun()
 
     st.sidebar.markdown("---")
@@ -302,6 +340,10 @@ else:
             "schedule": st.session_state["schedule"],
             "approved_plan": st.session_state["approved_plan"],
             "custom_dishes": st.session_state["custom_dishes"],
+            "target_weight": st.session_state["target_weight"],
+            "target_weight_confirmed": st.session_state["target_weight_confirmed"],
+            "excluded_material_names": st.session_state["excluded_material_names"],
+            "excluded_dish_names": st.session_state["excluded_dish_names"],
         }
         json_str = json.dumps(export_data, ensure_ascii=False, indent=2)
         st.download_button(
@@ -324,6 +366,14 @@ else:
                 if "schedule" in imp: st.session_state["schedule"] = imp["schedule"]
                 if "approved_plan" in imp: st.session_state["approved_plan"] = imp["approved_plan"]
                 if "custom_dishes" in imp: st.session_state["custom_dishes"] = imp["custom_dishes"]
+                if "target_weight" in imp:
+                    st.session_state["target_weight"] = imp["target_weight"]
+                if "target_weight_confirmed" in imp:
+                    st.session_state["target_weight_confirmed"] = imp["target_weight_confirmed"]
+                if "excluded_material_names" in imp:
+                    st.session_state["excluded_material_names"] = imp["excluded_material_names"]
+                if "excluded_dish_names" in imp:
+                    st.session_state["excluded_dish_names"] = imp["excluded_dish_names"]
                 st.success("🎉 Khôi phục dữ liệu thành công!")
                 st.rerun()
             except Exception as e:
@@ -351,12 +401,41 @@ else:
         st.subheader("⚙️ Thiết lập mục tiêu dinh dưỡng")
         c_w, c_g = st.columns(2)
         with c_w:
-            weight_goal = st.number_input("Cân nặng để tính mục tiêu (kg)", 30.0, 200.0, float(pr.get("Weight", 76.5)), 0.5)
+            weight_goal = st.number_input(
+                "Cân nặng để tính mục tiêu (kg)",
+                30.0,
+                200.0,
+                value=float(st.session_state["target_weight"] or pr.get("Weight", 76.5)),
+                step=0.5,
+                key="target_weight",
+            )
+        suggested_goal = goal_from_weights(float(pr.get("Weight", 76.5)), float(weight_goal))
         with c_g:
-            goal = st.radio("Chọn mục tiêu", GOALS, index=GOALS.index(st.session_state["goal"]), horizontal=True)
-        st.session_state["goal"] = goal
+            goal = st.radio(
+                "Chọn mục tiêu",
+                GOALS,
+                index=GOALS.index(suggested_goal),
+                horizontal=True,
+                key="goal_selection",
+            )
+        if st.button("✅ Xác nhận mục tiêu", type="primary"):
+            st.session_state["target_weight"] = float(weight_goal)
+            st.session_state["target_weight_confirmed"] = True
+            st.session_state["goal"] = goal
+            st.session_state["menu_result"] = None
+            st.session_state["approved_plan"] = None
+            st.success(f"Đã xác nhận: **{goal}** với cân nặng mục tiêu **{weight_goal:.1f} kg**.")
+            st.rerun()
 
-        t = build_targets(pr.get("Gender", "Nam"), pr.get("Age", 32), pr.get("Height_cm", 168.0), weight_goal, pr.get("activity", "Vận động nhẹ (tập 1-3 ngày/tuần)"), goal)
+        goal = st.session_state["goal"]
+        t = build_targets(
+            pr.get("Gender", "Nam"),
+            pr.get("Age", 32),
+            pr.get("Height_cm", 168.0),
+            float(st.session_state["target_weight"] or weight_goal),
+            pr.get("activity", "Vận động nhẹ (tập 1-3 ngày/tuần)"),
+            goal,
+        )
         st.session_state["targets"] = t
 
         st.markdown("##### Năng lượng & Vi/Đa lượng mục tiêu hằng ngày")
@@ -396,8 +475,51 @@ else:
         with tab_opt:
             left, right = st.columns(2)
             with left:
-                excluded_groups = st.multiselect("Các loại thực phẩm không ăn (trích từ Nguyên liệu)", mat_groups)
-                excluded_foods = st.multiselect("Món cụ thể không ăn (trích từ Món Ăn)", all_dish_options)
+                material_options = sorted(raw_materials["food_name"].dropna().unique().tolist()) if not raw_materials.empty else []
+                st.markdown("##### Các loại thực phẩm không ăn")
+                material_pick = st.selectbox(
+                    "Chọn thực phẩm",
+                    [""] + [name for name in material_options if name not in st.session_state["excluded_material_names"]],
+                    key="excluded_material_pick",
+                )
+                if st.button("➕ Thêm thực phẩm không ăn", key="add_excluded_material"):
+                    if material_pick:
+                        st.session_state["excluded_material_names"].append(material_pick)
+                        st.rerun()
+                if st.session_state["excluded_material_names"]:
+                    st.caption("Danh sách thực phẩm không ăn:")
+                    for index, name in enumerate(st.session_state["excluded_material_names"]):
+                        c_name, c_remove = st.columns([4, 1])
+                        c_name.write(f"- {name}")
+                        if c_remove.button("Xóa", key=f"remove_excluded_material_{index}"):
+                            st.session_state["excluded_material_names"].pop(index)
+                            st.rerun()
+                else:
+                    st.caption("Chưa chọn thực phẩm nào.")
+
+                st.markdown("##### Món cụ thể không ăn")
+                dish_pick = st.selectbox(
+                    "Chọn món",
+                    [""] + [name for name in all_dish_options if name not in st.session_state["excluded_dish_names"]],
+                    key="excluded_dish_pick",
+                )
+                if st.button("➕ Thêm món không ăn", key="add_excluded_dish"):
+                    if dish_pick:
+                        st.session_state["excluded_dish_names"].append(dish_pick)
+                        st.rerun()
+                if st.session_state["excluded_dish_names"]:
+                    st.caption("Danh sách món không ăn:")
+                    for index, name in enumerate(st.session_state["excluded_dish_names"]):
+                        c_name, c_remove = st.columns([4, 1])
+                        c_name.write(f"- {name}")
+                        if c_remove.button("Xóa", key=f"remove_excluded_dish_{index}"):
+                            st.session_state["excluded_dish_names"].pop(index)
+                            st.rerun()
+                else:
+                    st.caption("Chưa chọn món nào.")
+
+                excluded_foods = st.session_state["excluded_material_names"] + st.session_state["excluded_dish_names"]
+                excluded_groups = []
                 avoid_fried = st.checkbox("Loại bỏ món chiên/rán", value=True)
             with right:
                 preset = st.selectbox("Tiêu chí ưu tiên", list(PRESETS.keys()), index=0)
