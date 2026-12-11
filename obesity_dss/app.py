@@ -830,8 +830,8 @@ else:
             }
 
         with tab_opt:
-            material_col, dish_col = st.columns(2)
-            with material_col:
+            preference_col, settings_col = st.columns(2)
+            with preference_col:
                 material_options = sorted(raw_materials["food_name"].dropna().unique().tolist()) if not raw_materials.empty else []
                 st.markdown("##### Các loại thực phẩm không ăn")
                 material_pick = st.selectbox(
@@ -853,7 +853,7 @@ else:
                             st.rerun()
                 else:
                     st.caption("Chưa chọn thực phẩm nào.")
-            with dish_col:
+
                 st.markdown("##### Món cụ thể không ăn")
                 dish_pick = st.selectbox(
                     "Chọn món",
@@ -875,13 +875,10 @@ else:
                 else:
                     st.caption("Chưa chọn món nào.")
 
-            excluded_foods = st.session_state["excluded_material_names"] + st.session_state["excluded_dish_names"]
-            excluded_groups = []
-            left, right = st.columns(2)
-            with left:
-                use_favorites = st.checkbox("Sử dụng danh sách Món yêu thích")
-            with right:
                 preset = st.selectbox("Tiêu chí ưu tiên", list(PRESETS.keys()), index=0)
+
+            with settings_col:
+                use_favorites = st.checkbox("Sử dụng danh sách Món yêu thích")
                 min_groups = st.slider("Số nhóm tối thiểu", 2, 5, C.MIN_GROUPS if C else 3)
                 main_meals = st.number_input(
                     "Số bữa chính trong ngày",
@@ -927,6 +924,9 @@ else:
                     "Không dùng lại món đã xuất hiện trong số ngày liền trước đã chọn; "
                     "0 để tắt."
                 )
+
+            excluded_foods = st.session_state["excluded_material_names"] + st.session_state["excluded_dish_names"]
+            excluded_groups = []
 
             if st.button("🚀 Tối ưu thực đơn", type="primary", use_container_width=True):
                 if use_favorites and not favorite_dishes:
