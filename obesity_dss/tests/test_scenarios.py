@@ -16,6 +16,7 @@ sys.path.insert(0, ROOT)
 import sklearn
 from dss.classifier import LABELS, LABELS_VI, load_bundle, predict, probabilities_in_label_order
 from dss.food_data import load_catalog, load_catalog_and_materials, save_recipe_to_csv
+from ml.prepare_food_catalog import build_catalog, classify_catalog
 from dss.nutrition import build_targets, check_age_eligibility, goal_from_weights
 from dss.optimizer import filter_foods, solve_menus
 
@@ -193,6 +194,39 @@ def case_16_food_materials_and_dishes_are_classified():
     assert dish_roles["Phở bò"] == "Món chính"
     assert dish_roles["Chè đậu đen"] == "Món phụ"
     return "Phân loại đúng nguyên liệu, thực phẩm trực tiếp và vai trò món ăn"
+
+
+def case_17_food_catalog_excludes_unused_metadata():
+    """Danh mục hiện tại và danh mục được tạo lại không có cột giá/ghi chú."""
+    unused_columns = {
+        "price_vnd_per_100g",
+        "price_is_placeholder",
+        "source_note",
+    }
+    loaded_catalog = load_catalog()
+    assert not unused_columns.intersection(loaded_catalog.columns)
+    assert {"food_type", "meal_role"}.issubset(loaded_catalog.columns)
+
+    raw = pd.DataFrame([{
+        "TÊN THỨC ĂN": "Thực phẩm kiểm thử",
+        "Calories (kcal)": "100",
+        "Protein (g)": "5",
+        "Fat (g)": "2",
+        "Carbonhydrates (g)": "10",
+        "Chất xơ (g)": "1",
+        "Cholesterol (mg)": "0",
+        "Loại": "thịt và sản phẩm chế biến",
+    }])
+    built_catalog = build_catalog(raw)
+    built_catalog["price_vnd_per_100g"] = 100
+    built_catalog["price_is_placeholder"] = True
+    built_catalog["source_note"] = "old metadata"
+    built_catalog = classify_catalog(built_catalog)
+    assert not unused_columns.intersection(built_catalog.columns)
+    assert built_catalog.loc[0, "food_type"] == "Nguyên liệu chế biến"
+    assert built_catalog.loc[0, "meal_role"] == "Nguyên liệu"
+    return "Database và script tạo danh mục lưu nhãn phân loại, không có metadata giá"
+
 
 def case_12_custom_recipe_is_saved_to_csv_database():
     """Món mới vào Favorite với ID riêng và công thức dùng đúng ID đó."""
@@ -448,7 +482,8 @@ CASES = [case_1_menu_matches_energy_target, case_2_exclude_seafood, case_3_goal_
          case_11_dish_menu_has_three_or_four_items, case_12_custom_recipe_is_saved_to_csv_database,
          case_13_favorites_support_persistent_crud, case_14_deleting_favorite_clears_row_selection,
          case_15_deleting_new_recipe_removes_linked_details,
-         case_16_food_materials_and_dishes_are_classified]
+         case_16_food_materials_and_dishes_are_classified,
+         case_17_food_catalog_excludes_unused_metadata]
 
 
 def test_all():

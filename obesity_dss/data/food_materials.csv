@@ -1,177 +1,177 @@
-﻿food_name,calories,protein,fat,carbohydrates,fiber,cholesterol,source_group,category,price_vnd_per_100g,price_is_placeholder,source_note
-Gạo nếp cái,346,8.6,1.5,74.9,0.6,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Gạo tẻ,344,7.9,1.0,76.2,0.4,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bắp tươi,196,4.1,2.3,39.6,1.2,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bánh bao,219,6.1,0.5,47.5,0.5,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bánh tráng mỏng,333,4.0,0.2,78.9,0.5,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bánh đúc,52,0.9,0.3,11.3,0.1,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bánh mì,249,7.9,0.8,52.6,0.2,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bánh phở,141,3.2,0.0,32.1,0.0,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bún,110,1.7,0.0,25.7,0.5,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Củ sắn,152,1.1,0.2,36.4,1.5,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Củ từ,92,1.5,0.0,21.5,1.2,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Khoai lang,119,0.8,0.2,28.5,1.3,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Khoai lang nghệ,116,1.2,0.3,27.1,0.8,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Khoai môn,109,1.5,0.2,25.2,1.2,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Khoai tây,92,2.0,0.0,21.0,1.0,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Miến dong,332,0.6,0.1,82.2,1.5,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bột sắn dây,340,0.7,0.0,84.3,0.8,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Khoai tây chiên,525,2.2,35.4,49.3,6.3,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,8000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cùi dừa già,368,4.8,36.0,6.2,4.2,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cùi dừa non,40,3.5,1.7,2.6,3.5,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Đậu đen (hạt),325,24.2,1.7,53.3,4.0,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Đậu Hà lan (hạt),342,22.2,1.4,60.1,6.0,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Đậu xanh,328,23.4,2.4,53.1,4.7,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Hạt điều,605,18.4,46.3,28.7,0.6,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Đậu phộng,573,27.5,44.5,15.5,2.5,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Mè,568,20.1,46.4,17.6,3.5,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Đậu phụ,95,10.9,5.4,0.7,0.4,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Thịt bê nạc,85,20.0,0.5,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Thịt bò,118,21.0,3.8,0.0,0.0,59,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Thịt mông chó,338,16.0,30.4,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Thịt vai chó,230,18.0,17.6,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Thịt dê nạc,122,20.7,4.3,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Thịt gà ta,199,20.3,13.1,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Thịt heo mỡ,394,14.5,37.3,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Thịt heo nạc,139,19.0,7.0,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Thịt heo ba chỉ,260,16.5,21.5,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Thịt thỏ,158,21.5,8.0,0.0,0.0,65,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Thịt vịt,267,17.8,21.8,0.0,0.0,76,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cật bò,67,12.5,1.8,0.3,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cật heo,81,13.0,3.1,0.3,0.0,375,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Da heo,118,23.3,2.7,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Giòheo bỏ xương,230,15.7,18.6,0.0,0.0,60,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bao tử bò,97,14.8,4.2,0.0,0.0,95,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bao tử heo,85,14.6,2.9,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Đầu heo,335,13.4,31.3,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Đuôi bò,137,19.7,6.5,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Đuôi heo,467,10.8,47.1,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Gan bò,110,17.4,3.1,3.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Gan gà,111,18.2,3.4,2.0,0.0,440,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Gan heo,116,18.8,3.6,2.0,0.0,320,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Gan vịt,122,17.1,4.7,2.8,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Gân chân bò,124,30.2,0.3,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Lưỡi bò,164,13.6,12.1,0.2,0.0,108,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Lưỡi heo,178,14.2,12.8,1.4,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Lòngheo (ruột già),167,6.9,15.1,0.8,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Phèo heo,44,7.2,1.3,0.8,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Mề gà,99,21.3,1.3,0.6,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Óc bò,124,9.0,9.5,0.5,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Óc heo,123,9.0,9.5,0.4,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Sườn heo bỏ xương,187,17.9,12.8,0.0,0.0,66,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Tai heo,121,21.0,4.1,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Tim bò,89,15.0,3.0,0.6,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Tim gà,114,16.0,5.5,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Tim heo,89,15.1,3.2,0.0,0.0,140,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Huyết bò,75,18.0,0.2,0.4,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Huyết heo luộc,44,10.7,0.1,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Huyết heo sống,25,5.7,0.1,0.2,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Pa-tê,326,10.8,24.6,15.4,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Chả quế,416,16.2,39.0,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Dăm bông heo,318,23.0,25.0,0.3,0.0,70,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Chả bò,357,13.8,33.5,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Chả lụa,136,21.5,5.5,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Giò thủ,553,16.0,54.3,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Lạp xưởng,585,20.8,55.0,1.7,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Nem chua,137,21.7,3.7,4.3,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Chà bông,396,46.6,20.3,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Thịt bò khô,239,51.0,1.6,5.2,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Xúc xích,535,27.2,47.4,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Ếch,90,20.0,1.1,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Nhộng,111,13.0,6.5,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá bống,70,15.8,0.8,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá chép,96,16.0,3.6,0.0,0.0,70,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá đối,108,19.5,3.3,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá hồi,136,22.0,5.3,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá khô,208,43.3,3.9,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá mè,144,15.4,9.1,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá mòi,124,17.5,6.0,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá mỡ,151,16.8,9.3,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá nạc,80,17.5,1.1,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá ngừ,87,21.0,0.3,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá nục,111,20.2,3.3,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá phèn,104,15.9,4.5,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá lóc,97,18.2,2.7,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá rô đồng,126,19.1,5.5,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá rô phi,100,19.7,2.3,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá thu,166,18.2,10.3,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá trê,173,16.5,11.9,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cua biển,103,17.5,0.6,7.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cua đồng,87,12.3,3.3,2.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Ghẹ,54,11.9,0.7,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Hải sâm,90,21.5,0.3,0.2,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Hến,45,4.5,0.7,5.1,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Lươn,94,20.0,1.5,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Mực khô,291,60.1,4.5,2.5,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Mực tươi,73,16.3,0.9,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Ốc bươu,84,11.1,0.7,8.3,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Ba khía muối,83,14.2,2.9,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Sò,51,8.8,0.4,3.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Tép gạo,58,11.7,1.2,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Tôm biển,82,17.6,0.9,0.9,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Tôm đồng,90,18.4,1.8,0.0,0.0,200,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Tôm khô,347,75.6,3.8,2.5,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bánh phồng tôm,676,1.6,59.2,34.1,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Chà bông cá lóc,312,65.7,4.1,3.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Trứng gà,166,14.8,11.6,0.5,0.0,600,Trứng và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Lòng đỏ trứng gà,327,13.6,29.8,1.0,0.0,1790,Trứng và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Lòng trắng trứng gà,46,10.3,0.1,1.0,0.0,0,Trứng và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Trứng vịt,184,13.0,14.2,1.0,0.0,600,Trứng và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Lòng đỏ trứng vịt,368,13.6,32.3,4.8,0.0,1790,Trứng và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Lòng trắng trứngvịt,50,10.7,0.1,0.8,0.0,0,Trứng và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Trứng vịt lộn,182,13.6,12.4,4.0,0.0,600,Trứng và sản phẩm chế biến,Đạm & béo,25000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Sữa bò tươi,74,3.9,4.4,4.8,0.0,30,Sữa và sản phẩm chế biến,Sữa & sản phẩm từ sữa,12000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Sữa mẹ,61,1.5,3.0,7.0,0.0,0,Sữa và sản phẩm chế biến,Sữa & sản phẩm từ sữa,12000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Thơm hộp,56,0.3,0.0,13.7,0.2,0,Đồ hộp,Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Đậu phộng chiên,680,25.7,59.5,10.3,0.0,0,Đồ hộp,Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Mứt thơm,208,0.5,0.0,51.5,0.4,0,Đồ hộp,Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Mứt đu đủ,178,0.4,0.0,44.1,2.0,0,Đồ hộp,Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Nhãn hộp,62,0.5,0.0,15.0,1.0,0,Đồ hộp,Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Nước thơm,39,0.3,0.0,9.4,0.4,0,Đồ hộp,Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Vải hộp,60,0.4,0.0,14.7,1.1,0,Đồ hộp,Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá thu hộp,207,24.8,12.0,0.0,0.0,0,Đồ hộp,Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cá trích hộp,233,22.3,14.4,3.5,0.0,52,Đồ hộp,Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Thịt bò hộp,251,16.4,20.6,0.0,0.0,85,Đồ hộp,Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Thịt gà hộp,273,17.0,22.8,0.0,0.0,120,Đồ hộp,Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Thịt heo hộp,344,17.3,29.3,2.7,0.0,60,Đồ hộp,Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bánh mì khô,346,12.3,1.3,71.3,0.8,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bánh in chay,376,3.2,0.3,90.2,0.2,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bánh sôcôla,449,3.9,17.6,68.8,0.0,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bánh thỏi sôcôla,543,4.9,30.4,62.5,0.0,172,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bánh men,369,9.6,3.7,74.2,0.2,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Đường cát trắng,397,0.0,0.0,99.3,0.0,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Kẹo cà phê,378,0.0,1.3,91.5,0.0,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Kẹo dừa mềm,415,0.6,12.2,75.6,2.5,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Kẹo đậu phộng,449,10.3,16.5,64.8,2.2,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Kẹo ngậm bạc hà,268,5.2,0.0,61.9,0.0,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Kẹo sôcôla,388,1.6,4.6,85.1,1.2,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Kẹo sữa,390,2.9,5.2,93.0,0.0,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Mật ong,327,0.4,0.0,81.3,0.0,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,10000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Cari bột,283,8.2,7.3,46.0,8.9,0,"Gia vị, nước chấm",Gia vị & nước giải khát,5000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Gừng tươi,25,0.4,0.0,5.8,3.3,0,"Gia vị, nước chấm",Gia vị & nước giải khát,5000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Muối,0,0.0,0.0,0.0,0.0,0,"Gia vị, nước chấm",Gia vị & nước giải khát,5000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Nghệ khô,360,6.3,5.1,72.1,0.0,0,"Gia vị, nước chấm",Gia vị & nước giải khát,5000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Nghệ tươi,22,0.3,0.0,5.2,6.1,0,"Gia vị, nước chấm",Gia vị & nước giải khát,5000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Mắm tôm đặc,73,14.8,1.5,0.0,0.0,0,"Gia vị, nước chấm",Gia vị & nước giải khát,5000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Tôm chua,68,8.7,1.2,5.5,0.0,0,"Gia vị, nước chấm",Gia vị & nước giải khát,5000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Nước mắm,28,7.1,0.0,0.0,0.0,0,"Gia vị, nước chấm",Gia vị & nước giải khát,5000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Tương ớt,37,0.5,0.5,7.6,0.9,0,"Gia vị, nước chấm",Gia vị & nước giải khát,5000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Xì dầu,28,7.0,0.0,0.0,0.0,0,"Gia vị, nước chấm",Gia vị & nước giải khát,5000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Bia,43,0.5,0.0,2.3,0.0,0,Nước giải khát,Gia vị & nước giải khát,5000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-CocaCola,42,0.0,0.0,10.4,0.0,0,Nước giải khát,Gia vị & nước giải khát,5000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Rượu nếp,202,4.0,0.0,37.7,0.2,0,Nước giải khát,Gia vị & nước giải khát,5000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-Rượu trắng,273,0.0,0.0,0.0,0.0,0,Nước giải khát,Gia vị & nước giải khát,5000.0,True,Bộ dữ liệu gốc (food_dataset.csv)
-rau muống,19,2.6,0.2,3.1,2.1,0,Rau củ quả (bổ sung),Rau củ & trái cây,6000.0,True,"Ước lượng theo USDA FoodData Central (rau cải, sống) - cần đối chiếu"
-bông cải xanh,34,2.8,0.4,6.6,2.6,0,Rau củ quả (bổ sung),Rau củ & trái cây,15000.0,True,"USDA FoodData Central (broccoli, raw) - cần đối chiếu"
-cải bó xôi,23,2.9,0.4,3.6,2.2,0,Rau củ quả (bổ sung),Rau củ & trái cây,15000.0,True,"USDA FoodData Central (spinach, raw) - cần đối chiếu"
-cà rốt,41,0.9,0.2,9.6,2.8,0,Rau củ quả (bổ sung),Rau củ & trái cây,8000.0,True,"USDA FoodData Central (carrots, raw) - cần đối chiếu"
-cà chua,18,0.9,0.2,3.9,1.2,0,Rau củ quả (bổ sung),Rau củ & trái cây,8000.0,True,"USDA FoodData Central (tomatoes, raw) - cần đối chiếu"
-dưa chuột,15,0.7,0.1,3.6,0.5,0,Rau củ quả (bổ sung),Rau củ & trái cây,6000.0,True,"USDA FoodData Central (cucumber, raw) - cần đối chiếu"
-bí đỏ,26,1.0,0.1,6.5,0.5,0,Rau củ quả (bổ sung),Rau củ & trái cây,8000.0,True,"USDA FoodData Central (pumpkin, raw) - cần đối chiếu"
-đậu cô ve,31,1.8,0.1,7.0,2.7,0,Rau củ quả (bổ sung),Rau củ & trái cây,10000.0,True,"USDA FoodData Central (green beans, raw) - cần đối chiếu"
-bắp cải,25,1.3,0.1,5.8,2.5,0,Rau củ quả (bổ sung),Rau củ & trái cây,6000.0,True,"USDA FoodData Central (cabbage, raw) - cần đối chiếu"
-súp lơ trắng,25,1.9,0.3,5.0,2.0,0,Rau củ quả (bổ sung),Rau củ & trái cây,12000.0,True,"USDA FoodData Central (cauliflower, raw) - cần đối chiếu"
-táo,52,0.3,0.2,13.8,2.4,0,Rau củ quả (bổ sung),Rau củ & trái cây,25000.0,True,"USDA FoodData Central (apples, raw) - cần đối chiếu"
-chuối chín,89,1.1,0.3,22.8,2.6,0,Rau củ quả (bổ sung),Rau củ & trái cây,8000.0,True,"USDA FoodData Central (bananas, raw) - cần đối chiếu"
-cam,47,0.9,0.1,11.8,2.4,0,Rau củ quả (bổ sung),Rau củ & trái cây,15000.0,True,"USDA FoodData Central (oranges, raw) - cần đối chiếu"
-đu đủ chín,43,0.5,0.3,10.8,1.7,0,Rau củ quả (bổ sung),Rau củ & trái cây,10000.0,True,"USDA FoodData Central (papayas, raw) - cần đối chiếu"
+﻿food_name,calories,protein,fat,carbohydrates,fiber,cholesterol,source_group,category,food_type,meal_role
+Gạo nếp cái,346,8.6,1.5,74.9,0.6,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Gạo tẻ,344,7.9,1.0,76.2,0.4,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Bắp tươi,196,4.1,2.3,39.6,1.2,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Bánh bao,219,6.1,0.5,47.5,0.5,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Bánh tráng mỏng,333,4.0,0.2,78.9,0.5,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Bánh đúc,52,0.9,0.3,11.3,0.1,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Bánh mì,249,7.9,0.8,52.6,0.2,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Bánh phở,141,3.2,0.0,32.1,0.0,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Bún,110,1.7,0.0,25.7,0.5,0,Ngũ cốc và sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Củ sắn,152,1.1,0.2,36.4,1.5,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Củ từ,92,1.5,0.0,21.5,1.2,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Khoai lang,119,0.8,0.2,28.5,1.3,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Khoai lang nghệ,116,1.2,0.3,27.1,0.8,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Khoai môn,109,1.5,0.2,25.2,1.2,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Khoai tây,92,2.0,0.0,21.0,1.0,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Miến dong,332,0.6,0.1,82.2,1.5,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Bột sắn dây,340,0.7,0.0,84.3,0.8,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Khoai tây chiên,525,2.2,35.4,49.3,6.3,0,Khoai củ và các sản phẩm chế biến từ chúng,Ngũ cốc & khoai củ,Nguyên liệu chế biến,Nguyên liệu
+Cùi dừa già,368,4.8,36.0,6.2,4.2,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cùi dừa non,40,3.5,1.7,2.6,3.5,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Đậu đen (hạt),325,24.2,1.7,53.3,4.0,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Đậu Hà lan (hạt),342,22.2,1.4,60.1,6.0,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Đậu xanh,328,23.4,2.4,53.1,4.7,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Hạt điều,605,18.4,46.3,28.7,0.6,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,Thực phẩm ăn trực tiếp,Món phụ
+Đậu phộng,573,27.5,44.5,15.5,2.5,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,Thực phẩm ăn trực tiếp,Món phụ
+Mè,568,20.1,46.4,17.6,3.5,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,Thực phẩm ăn trực tiếp,Món phụ
+Đậu phụ,95,10.9,5.4,0.7,0.4,0,"Hạt, quả giàu protein, chất béo và chế phẩm",Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Thịt bê nạc,85,20.0,0.5,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Thịt bò,118,21.0,3.8,0.0,0.0,59,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Thịt mông chó,338,16.0,30.4,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Thịt vai chó,230,18.0,17.6,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Thịt dê nạc,122,20.7,4.3,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Thịt gà ta,199,20.3,13.1,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Thịt heo mỡ,394,14.5,37.3,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Thịt heo nạc,139,19.0,7.0,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Thịt heo ba chỉ,260,16.5,21.5,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Thịt thỏ,158,21.5,8.0,0.0,0.0,65,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Thịt vịt,267,17.8,21.8,0.0,0.0,76,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cật bò,67,12.5,1.8,0.3,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cật heo,81,13.0,3.1,0.3,0.0,375,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Da heo,118,23.3,2.7,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Giòheo bỏ xương,230,15.7,18.6,0.0,0.0,60,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Bao tử bò,97,14.8,4.2,0.0,0.0,95,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Bao tử heo,85,14.6,2.9,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Đầu heo,335,13.4,31.3,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Đuôi bò,137,19.7,6.5,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Đuôi heo,467,10.8,47.1,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Gan bò,110,17.4,3.1,3.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Gan gà,111,18.2,3.4,2.0,0.0,440,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Gan heo,116,18.8,3.6,2.0,0.0,320,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Gan vịt,122,17.1,4.7,2.8,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Gân chân bò,124,30.2,0.3,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Lưỡi bò,164,13.6,12.1,0.2,0.0,108,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Lưỡi heo,178,14.2,12.8,1.4,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Lòngheo (ruột già),167,6.9,15.1,0.8,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Phèo heo,44,7.2,1.3,0.8,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Mề gà,99,21.3,1.3,0.6,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Óc bò,124,9.0,9.5,0.5,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Óc heo,123,9.0,9.5,0.4,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Sườn heo bỏ xương,187,17.9,12.8,0.0,0.0,66,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Tai heo,121,21.0,4.1,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Tim bò,89,15.0,3.0,0.6,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Tim gà,114,16.0,5.5,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Tim heo,89,15.1,3.2,0.0,0.0,140,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Huyết bò,75,18.0,0.2,0.4,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Huyết heo luộc,44,10.7,0.1,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Huyết heo sống,25,5.7,0.1,0.2,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Pa-tê,326,10.8,24.6,15.4,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Chả quế,416,16.2,39.0,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Dăm bông heo,318,23.0,25.0,0.3,0.0,70,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Chả bò,357,13.8,33.5,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Chả lụa,136,21.5,5.5,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Giò thủ,553,16.0,54.3,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Lạp xưởng,585,20.8,55.0,1.7,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Nem chua,137,21.7,3.7,4.3,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Chà bông,396,46.6,20.3,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Thịt bò khô,239,51.0,1.6,5.2,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Xúc xích,535,27.2,47.4,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Ếch,90,20.0,1.1,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Nhộng,111,13.0,6.5,0.0,0.0,0,Thịt và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá bống,70,15.8,0.8,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá chép,96,16.0,3.6,0.0,0.0,70,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá đối,108,19.5,3.3,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá hồi,136,22.0,5.3,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá khô,208,43.3,3.9,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá mè,144,15.4,9.1,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá mòi,124,17.5,6.0,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá mỡ,151,16.8,9.3,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá nạc,80,17.5,1.1,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá ngừ,87,21.0,0.3,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá nục,111,20.2,3.3,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá phèn,104,15.9,4.5,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá lóc,97,18.2,2.7,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá rô đồng,126,19.1,5.5,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá rô phi,100,19.7,2.3,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá thu,166,18.2,10.3,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cá trê,173,16.5,11.9,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cua biển,103,17.5,0.6,7.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Cua đồng,87,12.3,3.3,2.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Ghẹ,54,11.9,0.7,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Hải sâm,90,21.5,0.3,0.2,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Hến,45,4.5,0.7,5.1,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Lươn,94,20.0,1.5,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Mực khô,291,60.1,4.5,2.5,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Mực tươi,73,16.3,0.9,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Ốc bươu,84,11.1,0.7,8.3,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Ba khía muối,83,14.2,2.9,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Sò,51,8.8,0.4,3.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Tép gạo,58,11.7,1.2,0.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Tôm biển,82,17.6,0.9,0.9,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Tôm đồng,90,18.4,1.8,0.0,0.0,200,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Tôm khô,347,75.6,3.8,2.5,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Bánh phồng tôm,676,1.6,59.2,34.1,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Chà bông cá lóc,312,65.7,4.1,3.0,0.0,0,Thủy sản và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Trứng gà,166,14.8,11.6,0.5,0.0,600,Trứng và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Lòng đỏ trứng gà,327,13.6,29.8,1.0,0.0,1790,Trứng và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Lòng trắng trứng gà,46,10.3,0.1,1.0,0.0,0,Trứng và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Trứng vịt,184,13.0,14.2,1.0,0.0,600,Trứng và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Lòng đỏ trứng vịt,368,13.6,32.3,4.8,0.0,1790,Trứng và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Lòng trắng trứngvịt,50,10.7,0.1,0.8,0.0,0,Trứng và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Trứng vịt lộn,182,13.6,12.4,4.0,0.0,600,Trứng và sản phẩm chế biến,Đạm & béo,Nguyên liệu chế biến,Nguyên liệu
+Sữa bò tươi,74,3.9,4.4,4.8,0.0,30,Sữa và sản phẩm chế biến,Sữa & sản phẩm từ sữa,Thực phẩm ăn trực tiếp,Món phụ
+Sữa mẹ,61,1.5,3.0,7.0,0.0,0,Sữa và sản phẩm chế biến,Sữa & sản phẩm từ sữa,Thực phẩm ăn trực tiếp,Món phụ
+Thơm hộp,56,0.3,0.0,13.7,0.2,0,Đồ hộp,Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Đậu phộng chiên,680,25.7,59.5,10.3,0.0,0,Đồ hộp,Đồ ngọt & chế biến sẵn,Nguyên liệu chế biến,Nguyên liệu
+Mứt thơm,208,0.5,0.0,51.5,0.4,0,Đồ hộp,Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Mứt đu đủ,178,0.4,0.0,44.1,2.0,0,Đồ hộp,Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Nhãn hộp,62,0.5,0.0,15.0,1.0,0,Đồ hộp,Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Nước thơm,39,0.3,0.0,9.4,0.4,0,Đồ hộp,Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Vải hộp,60,0.4,0.0,14.7,1.1,0,Đồ hộp,Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Cá thu hộp,207,24.8,12.0,0.0,0.0,0,Đồ hộp,Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Cá trích hộp,233,22.3,14.4,3.5,0.0,52,Đồ hộp,Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Thịt bò hộp,251,16.4,20.6,0.0,0.0,85,Đồ hộp,Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Thịt gà hộp,273,17.0,22.8,0.0,0.0,120,Đồ hộp,Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Thịt heo hộp,344,17.3,29.3,2.7,0.0,60,Đồ hộp,Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Bánh mì khô,346,12.3,1.3,71.3,0.8,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Bánh in chay,376,3.2,0.3,90.2,0.2,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Bánh sôcôla,449,3.9,17.6,68.8,0.0,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Bánh thỏi sôcôla,543,4.9,30.4,62.5,0.0,172,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Bánh men,369,9.6,3.7,74.2,0.2,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Đường cát trắng,397,0.0,0.0,99.3,0.0,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,Nguyên liệu chế biến,Nguyên liệu
+Kẹo cà phê,378,0.0,1.3,91.5,0.0,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Kẹo dừa mềm,415,0.6,12.2,75.6,2.5,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Kẹo đậu phộng,449,10.3,16.5,64.8,2.2,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Kẹo ngậm bạc hà,268,5.2,0.0,61.9,0.0,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Kẹo sôcôla,388,1.6,4.6,85.1,1.2,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Kẹo sữa,390,2.9,5.2,93.0,0.0,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Mật ong,327,0.4,0.0,81.3,0.0,0,"Đồ ngọt (đường, bánh, mứt, kẹo)",Đồ ngọt & chế biến sẵn,Thực phẩm ăn trực tiếp,Món phụ
+Cari bột,283,8.2,7.3,46.0,8.9,0,"Gia vị, nước chấm",Gia vị & nước giải khát,Nguyên liệu chế biến,Nguyên liệu
+Gừng tươi,25,0.4,0.0,5.8,3.3,0,"Gia vị, nước chấm",Gia vị & nước giải khát,Nguyên liệu chế biến,Nguyên liệu
+Muối,0,0.0,0.0,0.0,0.0,0,"Gia vị, nước chấm",Gia vị & nước giải khát,Nguyên liệu chế biến,Nguyên liệu
+Nghệ khô,360,6.3,5.1,72.1,0.0,0,"Gia vị, nước chấm",Gia vị & nước giải khát,Nguyên liệu chế biến,Nguyên liệu
+Nghệ tươi,22,0.3,0.0,5.2,6.1,0,"Gia vị, nước chấm",Gia vị & nước giải khát,Nguyên liệu chế biến,Nguyên liệu
+Mắm tôm đặc,73,14.8,1.5,0.0,0.0,0,"Gia vị, nước chấm",Gia vị & nước giải khát,Nguyên liệu chế biến,Nguyên liệu
+Tôm chua,68,8.7,1.2,5.5,0.0,0,"Gia vị, nước chấm",Gia vị & nước giải khát,Nguyên liệu chế biến,Nguyên liệu
+Nước mắm,28,7.1,0.0,0.0,0.0,0,"Gia vị, nước chấm",Gia vị & nước giải khát,Nguyên liệu chế biến,Nguyên liệu
+Tương ớt,37,0.5,0.5,7.6,0.9,0,"Gia vị, nước chấm",Gia vị & nước giải khát,Nguyên liệu chế biến,Nguyên liệu
+Xì dầu,28,7.0,0.0,0.0,0.0,0,"Gia vị, nước chấm",Gia vị & nước giải khát,Nguyên liệu chế biến,Nguyên liệu
+Bia,43,0.5,0.0,2.3,0.0,0,Nước giải khát,Gia vị & nước giải khát,Thực phẩm ăn trực tiếp,Giải khát
+CocaCola,42,0.0,0.0,10.4,0.0,0,Nước giải khát,Gia vị & nước giải khát,Thực phẩm ăn trực tiếp,Giải khát
+Rượu nếp,202,4.0,0.0,37.7,0.2,0,Nước giải khát,Gia vị & nước giải khát,Thực phẩm ăn trực tiếp,Giải khát
+Rượu trắng,273,0.0,0.0,0.0,0.0,0,Nước giải khát,Gia vị & nước giải khát,Thực phẩm ăn trực tiếp,Giải khát
+rau muống,19,2.6,0.2,3.1,2.1,0,Rau củ quả (bổ sung),Rau củ & trái cây,Nguyên liệu chế biến,Nguyên liệu
+bông cải xanh,34,2.8,0.4,6.6,2.6,0,Rau củ quả (bổ sung),Rau củ & trái cây,Nguyên liệu chế biến,Nguyên liệu
+cải bó xôi,23,2.9,0.4,3.6,2.2,0,Rau củ quả (bổ sung),Rau củ & trái cây,Nguyên liệu chế biến,Nguyên liệu
+cà rốt,41,0.9,0.2,9.6,2.8,0,Rau củ quả (bổ sung),Rau củ & trái cây,Nguyên liệu chế biến,Nguyên liệu
+cà chua,18,0.9,0.2,3.9,1.2,0,Rau củ quả (bổ sung),Rau củ & trái cây,Nguyên liệu chế biến,Nguyên liệu
+dưa chuột,15,0.7,0.1,3.6,0.5,0,Rau củ quả (bổ sung),Rau củ & trái cây,Nguyên liệu chế biến,Nguyên liệu
+bí đỏ,26,1.0,0.1,6.5,0.5,0,Rau củ quả (bổ sung),Rau củ & trái cây,Nguyên liệu chế biến,Nguyên liệu
+đậu cô ve,31,1.8,0.1,7.0,2.7,0,Rau củ quả (bổ sung),Rau củ & trái cây,Nguyên liệu chế biến,Nguyên liệu
+bắp cải,25,1.3,0.1,5.8,2.5,0,Rau củ quả (bổ sung),Rau củ & trái cây,Nguyên liệu chế biến,Nguyên liệu
+súp lơ trắng,25,1.9,0.3,5.0,2.0,0,Rau củ quả (bổ sung),Rau củ & trái cây,Thực phẩm ăn trực tiếp,Món phụ
+táo,52,0.3,0.2,13.8,2.4,0,Rau củ quả (bổ sung),Rau củ & trái cây,Thực phẩm ăn trực tiếp,Món phụ
+chuối chín,89,1.1,0.3,22.8,2.6,0,Rau củ quả (bổ sung),Rau củ & trái cây,Thực phẩm ăn trực tiếp,Món phụ
+cam,47,0.9,0.1,11.8,2.4,0,Rau củ quả (bổ sung),Rau củ & trái cây,Thực phẩm ăn trực tiếp,Món phụ
+đu đủ chín,43,0.5,0.3,10.8,1.7,0,Rau củ quả (bổ sung),Rau củ & trái cây,Thực phẩm ăn trực tiếp,Món phụ

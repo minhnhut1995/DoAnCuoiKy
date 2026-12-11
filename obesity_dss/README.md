@@ -32,9 +32,7 @@ Kết quả của hệ thống chỉ mang tính tham khảo để hỗ trợ l�
 
 **Dữ liệu mức độ béo phì.** Bộ dữ liệu UCI "Estimation of obesity levels based on eating habits and physical condition" gồm 2.111 bản ghi, 16 biến đầu vào và nhãn 7 mức (từ thiếu cân đến béo phì loại III). Khoảng 77% bản ghi là dữ liệu tổng hợp. Nguồn: Palechor, F. M., & de la Hoz Manotas, A. (2019), Data in Brief, 25, 104344, https://archive.ics.uci.edu/dataset/544. Dữ liệu không đi kèm repo do giấy phép và kích thước; người chạy cần tải về và đặt tại `data/obesity.csv`. File `data/sample_obesity.csv` là 50 dòng mẫu để kiểm tra định dạng.
 
-**Dữ liệu thực phẩm.** Bộ dữ liệu thực phẩm do nhóm cung cấp gồm 162 món, có calories, protein, chất béo, carbohydrate, chất xơ và cholesterol trên 100 g phần ăn được, được làm sạch bằng `ml/prepare_food_catalog.py`. Nhóm bổ sung 14 món rau củ quả trong `data/extra_foods.csv`, lấy từ USDA FoodData Central (https://fdc.nal.usda.gov/) ở dạng tham khảo, cần đối chiếu lại từng giá trị trước khi báo cáo.
-
-**Giá tiền.** Cột giá trong `food_catalog.csv` là giá ước tính theo nhóm thực phẩm, được đánh dấu `price_is_placeholder = True`. Từ phiên bản hiện tại, ngân sách không còn là ràng buộc của bộ tối ưu trên giao diện, nên giá ước tính chỉ còn ảnh hưởng đến cột chi phí hiển thị.
+**Dữ liệu thực phẩm.** `data/food_materials.csv` lưu thông tin dinh dưỡng trên 100 g cùng các nhãn `food_type` và `meal_role`. `ml/prepare_food_catalog.py` chuẩn hóa nguồn thực phẩm và gắn nhãn dựa trên nhóm thực phẩm và nguyên liệu được dùng trong `ChiTietCongThuc.csv`; mặc định cập nhật database hiện có, hoặc nhận CSV nguồn qua `--input`.
 
 ## 4. Kiến trúc và kỹ thuật DSS
 
@@ -44,7 +42,7 @@ Kết quả của hệ thống chỉ mang tính tham khảo để hỗ trợ l�
 
 Chỉ tiêu đa lượng được tính theo phần trăm năng lượng: protein 15–30%, chất béo 20–35%, carbohydrate 45–60%. Các khoảng này nằm trong khoảng AMDR của IOM (2005) nhưng thu hẹp hơn để thực đơn thực tế hơn. Chất xơ tối thiểu là 30 g với nam và 25 g với nữ, cholesterol tối đa 300 mg. Các giả định này được ghi trong `dss/config.py` để nhóm điều chỉnh.
 
-**Tối ưu thực đơn.** `dss/optimizer.py` giải bài toán quy hoạch nguyên (ILP) bằng PuLP và bộ giải CBC. `food_materials.csv` được gắn nhãn nguyên liệu chế biến dựa trên việc nguyên liệu xuất hiện trong `ChiTietCongThuc.csv` hoặc thuộc nhóm thịt, thủy sản, ngũ cốc, khoai củ, trứng, gia vị; các nguyên liệu này không được đưa vào thực đơn như món riêng. Thực phẩm thuộc các nhóm khác được đánh dấu ăn trực tiếp. Món có công thức được phân loại thành món chính, món phụ hoặc giải khát. Biến quyết định gồm khối lượng từng món theo bước 5 g và biến nhị phân chọn món. Ràng buộc gồm năng lượng trong khoảng ±5% mục tiêu, đa lượng và chất xơ trong khoảng đã nêu, số món và số nhóm tối thiểu để đảm bảo đa dạng, chính xác một món chính cho mỗi bữa chính người dùng chọn (mặc định 3 bữa/ngày), giới hạn khối lượng từng món và từng nhóm, và loại trừ theo nhóm hoặc theo món do người dùng chọn. Người dùng chọn ưu tiên cân bằng các đa lượng hoặc bám sát mục tiêu năng lượng; giá ước tính không còn là ràng buộc tối ưu. Mỗi lần giải sau đó loại phương án đã tìm để sinh ra các phương án khác nhau.
+**Tối ưu thực đơn.** `dss/optimizer.py` giải bài toán quy hoạch nguyên (ILP) bằng PuLP và bộ giải CBC. `food_materials.csv` được gắn nhãn nguyên liệu chế biến dựa trên việc nguyên liệu xuất hiện trong `ChiTietCongThuc.csv` hoặc thuộc nhóm thịt, thủy sản, ngũ cốc, khoai củ, trứng, gia vị; các nguyên liệu này không được đưa vào thực đơn như món riêng. Thực phẩm thuộc các nhóm khác được đánh dấu ăn trực tiếp. Món có công thức được phân loại thành món chính, món phụ hoặc giải khát. Biến quyết định gồm khối lượng từng món theo bước 5 g và biến nhị phân chọn món. Ràng buộc gồm năng lượng trong khoảng ±5% mục tiêu, đa lượng và chất xơ trong khoảng đã nêu, số món và số nhóm tối thiểu để đảm bảo đa dạng, chính xác một món chính cho mỗi bữa chính người dùng chọn (mặc định 3 bữa/ngày), giới hạn khối lượng từng món và từng nhóm, và loại trừ theo nhóm hoặc theo món do người dùng chọn. Người dùng chọn ưu tiên cân bằng các đa lượng hoặc bám sát mục tiêu năng lượng. Mỗi lần giải sau đó loại phương án đã tìm để sinh ra các phương án khác nhau.
 
 Khi không có phương án khả thi, hệ thống bỏ lần lượt từng nhóm ràng buộc để xác định nhóm gây xung đột, và báo cáo cho người dùng.
 
@@ -63,7 +61,13 @@ source .venv/bin/activate          # Windows: .venv\Scripts\activate
 python -m pip install -r requirements.txt
 ```
 
-Chuẩn bị dữ liệu thực phẩm (đã có sẵn trong repo, chạy lại khi sửa file gốc):
+Phân loại/cập nhật database thực phẩm hiện có:
+
+```bash
+python ml/prepare_food_catalog.py
+```
+
+Khi có CSV nguồn gốc, tạo lại danh mục trước khi lưu vào `data/food_materials.csv`:
 
 ```bash
 python ml/prepare_food_catalog.py --input /đường/dẫn/food_dataset.csv
@@ -101,7 +105,7 @@ Hệ thống nêu rõ phạm vi đối tượng, không thay thế bác sĩ hay 
 
 ## 8. Giới hạn
 
-Thực đơn tối ưu theo một ngày, chưa chia theo sáng, trưa, tối và bữa phụ, và chưa có thực đơn theo tuần. Mục tiêu năng lượng dùng công thức ước tính, không đo trực tiếp chuyển hóa cơ bản. Dữ liệu thực phẩm còn ít món và chủ yếu là món phổ biến, chưa bao phủ đầy đủ. Giá tiền là ước tính. Lịch trình không được lưu lâu dài. Mô hình học máy có độ chính xác phụ thuộc chất lượng dữ liệu tổng hợp.
+Thực đơn tối ưu theo một ngày, chưa chia theo sáng, trưa, tối và bữa phụ, và chưa có thực đơn theo tuần. Mục tiêu năng lượng dùng công thức ước tính, không đo trực tiếp chuyển hóa cơ bản. Dữ liệu thực phẩm còn ít món và chủ yếu là món phổ biến, chưa bao phủ đầy đủ. Lịch trình không được lưu lâu dài. Mô hình học máy có độ chính xác phụ thuộc chất lượng dữ liệu tổng hợp.
 
 ## 9. Tài liệu tham khảo
 
