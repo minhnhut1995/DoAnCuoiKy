@@ -249,8 +249,11 @@ def render_assessment(a):
                     sort=chart_data["label"].tolist(),
                     axis=alt.Axis(labelAngle=0),
                 ),
-                y=alt.Y("probability:Q"),
-                tooltip=["label:N", alt.Tooltip("probability:Q", format=".1%")],
+                y=alt.Y("probability:Q", title="Xác suất", axis=alt.Axis(format=".0%")),
+                tooltip=[
+                    "label:N",
+                    alt.Tooltip("probability:Q", title="Xác suất", format=".1%"),
+                ],
             )
             st.altair_chart(chart, use_container_width=True)
 
